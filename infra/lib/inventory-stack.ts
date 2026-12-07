@@ -3,6 +3,8 @@ import * as path from 'node:path'
 import {
   AssetHashType, CfnOutput, DockerImage, Duration, Fn, RemovalPolicy, Stack, type StackProps,
 } from 'aws-cdk-lib'
+import * as cloudfront from 'aws-cdk-lib/aws-cloudfront'
+import * as origins from 'aws-cdk-lib/aws-cloudfront-origins'
 import * as cognito from 'aws-cdk-lib/aws-cognito'
 import * as dynamodb from 'aws-cdk-lib/aws-dynamodb'
 import * as events from 'aws-cdk-lib/aws-events'
@@ -19,7 +21,7 @@ const ROOT = path.resolve(import.meta.dirname, '../..')
 export interface InventoryStackProps extends StackProps {
   /** staging or production. Production keeps its data when the stack or a resource is removed. */
   stage: string
-  /** Host the frontend in an S3 website bucket from this stack (default). false: host web/ elsewhere, e.g. Netlify. */
+  /** Host the frontend from this stack: private S3 bucket behind CloudFront, HTTPS (default). false: host web/ elsewhere, e.g. Netlify. */
   frontendOnS3?: boolean
   /** Frontend address when it is not hosted by this stack (used for links in Excel and in the invite email). */
   appUrl?: string
@@ -29,24 +31,46 @@ export interface InventoryStackProps extends StackProps {
 }
 
 // One Go Lambda (API behind a function URL + the daily backup), DynamoDB, S3 for photos and backups,
-// a Cognito user pool (invite only) and, optionally, the frontend in an S3 website bucket.
+// a Cognito user pool (invite only) and, optionally, the frontend: a private S3 bucket served over HTTPS by CloudFront.
 export class InventoryStack extends Stack {
   constructor(scope: Construct, id: string, props: InventoryStackProps) {
     super(scope, id, props)
     const prod = props.stage === 'production'
     const keep = prod ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY
 
-    // ------------------------------------------------------------ frontend bucket (address needed below)
+    // ------------------------------------------------------------ frontend hosting (address needed below)
+    // The bucket stays private; only CloudFront may read it (origin access control). CloudFront serves the
+    // site over HTTPS on its own *.cloudfront.net address (plain http:// is redirected).
     const site = props.frontendOnS3 === false ? undefined : new s3.Bucket(this, 'Site', {
-      websiteIndexDocument: 'index.html',
-      publicReadAccess: true,
-      blockPublicAccess: s3.BlockPublicAccess.BLOCK_ACLS_ONLY,
+      blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
       objectOwnership: s3.ObjectOwnership.BUCKET_OWNER_ENFORCED,
+      enforceSSL: true,
       removalPolicy: RemovalPolicy.DESTROY, // only holds the build; every deploy uploads it again
       autoDeleteObjects: true,
     })
-    const appUrl = props.appUrl || (site ? `${site.bucketWebsiteUrl}/` : '')
-    const origin = props.allowedOrigin || site?.bucketWebsiteUrl || '*'
+    const cdn = site && new cloudfront.Distribution(this, 'Cdn', {
+      comment: `Inventory frontend (${props.stage})`,
+      defaultRootObject: 'index.html',
+      priceClass: cloudfront.PriceClass.PRICE_CLASS_100, // Europe + North America edges
+      httpVersion: cloudfront.HttpVersion.HTTP2_AND_3,
+      defaultBehavior: {
+        origin: origins.S3BucketOrigin.withOriginAccessControl(site),
+        viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+        cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
+        responseHeadersPolicy: new cloudfront.ResponseHeadersPolicy(this, 'Headers', {
+          comment: 'Security headers for the inventory frontend',
+          securityHeadersBehavior: {
+            strictTransportSecurity: { accessControlMaxAge: Duration.days(365), includeSubdomains: true, override: true },
+            contentTypeOptions: { override: true },
+            frameOptions: { frameOption: cloudfront.HeadersFrameOption.DENY, override: true },
+            referrerPolicy: { referrerPolicy: cloudfront.HeadersReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN, override: true },
+          },
+        }),
+      },
+    })
+    const siteOrigin = cdn ? `https://${cdn.distributionDomainName}` : undefined
+    const appUrl = props.appUrl || (siteOrigin ? `${siteOrigin}/` : '')
+    const origin = props.allowedOrigin || siteOrigin || '*'
 
     // ------------------------------------------------------------ data
     const table = new dynamodb.Table(this, 'Table', {
@@ -154,9 +178,11 @@ export class InventoryStack extends Stack {
     })
 
     // ------------------------------------------------------------ publish the frontend
-    if (site) {
+    if (site && cdn) {
       new s3deploy.BucketDeployment(this, 'Frontend', {
         destinationBucket: site,
+        distribution: cdn, // clears CloudFront's copies after each upload, so the new version shows at once
+        distributionPaths: ['/*'],
         sources: [
           webCode(),
           // written last, so it replaces the placeholder from the build
@@ -175,6 +201,7 @@ export class InventoryStack extends Stack {
     new CfnOutput(this, 'ApiUrl', { value: url.url })
     new CfnOutput(this, 'FrontendUrl', { value: appUrl || 'host web/ yourself (e.g. Netlify)' })
     new CfnOutput(this, 'FrontendBucket', { value: site?.bucketName || '' })
+    new CfnOutput(this, 'DistributionId', { value: cdn?.distributionId || '' })
     new CfnOutput(this, 'TableName', { value: table.tableName })
     new CfnOutput(this, 'BucketName', { value: data.bucketName })
     new CfnOutput(this, 'FunctionName', { value: fn.functionName })
