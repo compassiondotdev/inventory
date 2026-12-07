@@ -112,7 +112,7 @@ function Login() {
           <h1 className="text-5xl leading-[1.1]">Every mic, cable and case, accounted for.</h1>
           <p className="mt-5 text-lg font-light text-white/70">Count rooms, lend gear out, print labels, and keep a nightly Excel copy of everything.</p>
         </div>
-        <div aria-hidden className="pointer-events-none absolute -right-32 -bottom-32 size-[28rem] rounded-full bg-purple/30 blur-3xl" />
+        <div aria-hidden className="pointer-events-none absolute -right-32 -bottom-32 size-[28rem] rounded-full bg-gold/10 blur-3xl" />
       </div>
       <div className="flex items-center justify-center bg-background p-6">
         <div className="w-full max-w-sm">

@@ -124,7 +124,7 @@ export function SetMembers({ set, compact }: { set: ItemX; compact?: boolean }) 
                   {m.serial && <> · SN <span className="font-mono">{m.serial}</span></>}
                   {m.tier !== 'asset' && <> · qty {m.quantity ?? '?'}</>}
                   {m.location !== set.location && <> · {m.path}</>}
-                  {m.onLoan > 0 && <span className="text-violet-600 dark:text-violet-400"> · {m.onLoan} lent out</span>}
+                  {m.onLoan > 0 && <span className="text-sky-600 dark:text-sky-400"> · {m.onLoan} lent out</span>}
                 </div>
               </Link>
               {!compact && <StatusBadge d={d} status={m.status} />}

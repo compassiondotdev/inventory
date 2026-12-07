@@ -11,7 +11,7 @@ const ICON: Record<string, LucideIcon> = {
 }
 const TONE: Record<string, string> = {
   check: 'text-emerald-600 bg-emerald-500/10', count: 'text-emerald-600 bg-emerald-500/10', create: 'text-sky-600 bg-sky-500/10',
-  loan: 'text-violet-600 bg-violet-500/10', return: 'text-violet-600 bg-violet-500/10', delete: 'text-red-600 bg-red-500/10',
+  loan: 'text-sky-600 bg-sky-500/10', return: 'text-sky-600 bg-sky-500/10', delete: 'text-red-600 bg-red-500/10',
   status: 'text-amber-600 bg-amber-500/10',
 }
 

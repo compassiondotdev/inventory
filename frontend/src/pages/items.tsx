@@ -179,7 +179,7 @@ function ItemTable({ d, rows, sel, toggle, toggleAll, open, ctx, active, hideLoc
               <th className="w-10 py-2.5 pl-4"><Checkbox checked={all ? true : some ? 'indeterminate' : false} onCheckedChange={(v) => toggleAll(rows, !!v)} aria-label="Select all" /></th>
               <th className="py-2.5 pr-3 font-medium">Item</th>
               <th className="px-3 py-2.5 font-medium">Code</th>
-              {!hideLocation && <th className="hidden px-3 py-2.5 font-medium xl:table-cell">Location</th>}
+              {!hideLocation && <th className="hidden px-3 py-2.5 font-medium 2xl:table-cell">Location</th>}
               <th className="px-3 py-2.5 text-right font-medium">Qty</th>
               <th className="hidden px-3 py-2.5 font-medium lg:table-cell">Condition</th>
               <th className="px-3 py-2.5 font-medium">Status</th>
@@ -218,10 +218,10 @@ function ItemTable({ d, rows, sel, toggle, toggleAll, open, ctx, active, hideLoc
                   </div>
                 </td>
                 <td className="px-3 py-2"><Code className="text-foreground">{i.code}</Code><div><TierBadge d={d} tier={i.tier} /></div></td>
-                {!hideLocation && <td className="hidden max-w-56 truncate px-3 py-2 text-muted-foreground xl:table-cell">{i.path}</td>}
+                {!hideLocation && <td className="hidden max-w-56 truncate px-3 py-2 text-muted-foreground 2xl:table-cell">{i.path}</td>}
                 <td className="px-3 py-2 text-right tabular">
                   {i.tier === 'set' ? <span className="text-muted-foreground">×{d.members[i.code]?.length || 0}</span> : i.quantity ?? <span className="text-muted-foreground">?</span>}
-                  {i.onLoan > 0 && <div className="text-[11px] text-violet-600 dark:text-violet-400">{i.onLoan} out</div>}
+                  {i.onLoan > 0 && <div className="text-[11px] text-sky-600 dark:text-sky-400">{i.onLoan} out</div>}
                 </td>
                 <td className="hidden px-3 py-2 lg:table-cell"><ConditionBadge condition={i.condition} /></td>
                 <td className="px-3 py-2"><StatusBadge d={d} status={i.status} /></td>

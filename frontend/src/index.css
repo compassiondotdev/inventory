@@ -21,7 +21,7 @@
     --color-gold-deep: #a97f22;
     --color-cream: #fbf6ec;
     --color-sand: #f3e8d4;
-    --color-night: #2a1830;
+    --color-night: #141416;
     --color-ink: #2b2230;
     --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
     --color-brand: var(--brand);
@@ -68,79 +68,78 @@
 }
 
 :root {
-    /* church palette: cream page, ink text, purple actions, gold highlights */
+    /* neutral greys carry the app; the church colours are for actions and highlights only */
     --brand: #703e7e;
     --brand-foreground: #ffffff;
-    --canvas: #f8f1e4;
-    --background: #fbf6ec;
-    --foreground: #2b2230;
-    --card: #fffdf9;
-    --card-foreground: #2b2230;
-    --popover: #fffdf9;
-    --popover-foreground: #2b2230;
+    --canvas: #f4f4f5;
+    --background: #fafafa;
+    --foreground: #18181b;
+    --card: #ffffff;
+    --card-foreground: #18181b;
+    --popover: #ffffff;
+    --popover-foreground: #18181b;
     --primary: #703e7e;
     --primary-foreground: #ffffff;
-    --secondary: #f3e8d4;
-    --secondary-foreground: #3e1d4c;
-    --muted: #f3e8d4;
-    --muted-foreground: #6e6272;
-    --accent: #f0e6f1;
-    --accent-foreground: #3e1d4c;
+    --secondary: #f4f4f5;
+    --secondary-foreground: #18181b;
+    --muted: #f4f4f5;
+    --muted-foreground: #71717a;
+    --accent: #f1f1f3;
+    --accent-foreground: #18181b;
     --destructive: #b42318;
-    --border: #e9dcc7;
-    --input: #e2d3bb;
+    --border: #e4e4e7;
+    --input: #dcdce0;
     --ring: #703e7e;
     --chart-1: #703e7e;
     --chart-2: #d6ab47;
-    --chart-3: #c9b3d3;
+    --chart-3: #a1a1aa;
     --chart-4: #a97f22;
-    --chart-5: #3e1d4c;
+    --chart-5: #3f3f46;
     --radius: 0.75rem;
-    --sidebar: #fffdf9;
-    --sidebar-foreground: #2b2230;
+    --sidebar: #ffffff;
+    --sidebar-foreground: #18181b;
     --sidebar-primary: #703e7e;
     --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: #f0e6f1;
-    --sidebar-accent-foreground: #3e1d4c;
-    --sidebar-border: #e9dcc7;
+    --sidebar-accent: #f1f1f3;
+    --sidebar-accent-foreground: #18181b;
+    --sidebar-border: #e4e4e7;
     --sidebar-ring: #703e7e;
 }
 
 .dark {
-    /* night: the website footer colour; gold actions like the site's "Give" button */
     --brand: #c9b3d3;
-    --brand-foreground: #2a1830;
-    --canvas: #22131f;
-    --background: #2a1830;
-    --foreground: #fbf6ec;
-    --card: #33203a;
-    --card-foreground: #fbf6ec;
-    --popover: #382440;
-    --popover-foreground: #fbf6ec;
+    --brand-foreground: #141416;
+    --canvas: #0b0b0c;
+    --background: #0e0e10;
+    --foreground: #f4f4f5;
+    --card: #161618;
+    --card-foreground: #f4f4f5;
+    --popover: #1c1c1f;
+    --popover-foreground: #f4f4f5;
     --primary: #d6ab47;
-    --primary-foreground: #2a1830;
-    --secondary: #3d2945;
-    --secondary-foreground: #fbf6ec;
-    --muted: #3d2945;
-    --muted-foreground: #b9a9be;
-    --accent: #45304e;
-    --accent-foreground: #fbf6ec;
+    --primary-foreground: #141416;
+    --secondary: #222225;
+    --secondary-foreground: #f4f4f5;
+    --muted: #222225;
+    --muted-foreground: #a1a1aa;
+    --accent: #232326;
+    --accent-foreground: #f4f4f5;
     --destructive: #f0857a;
-    --border: rgb(251 246 236 / 11%);
-    --input: rgb(251 246 236 / 16%);
+    --border: rgb(255 255 255 / 9%);
+    --input: rgb(255 255 255 / 14%);
     --ring: #d6ab47;
     --chart-1: #c9b3d3;
     --chart-2: #d6ab47;
-    --chart-3: #8f6a9b;
+    --chart-3: #71717a;
     --chart-4: #a97f22;
-    --chart-5: #fbf6ec;
-    --sidebar: #241429;
-    --sidebar-foreground: #fbf6ec;
+    --chart-5: #e4e4e7;
+    --sidebar: #111113;
+    --sidebar-foreground: #f4f4f5;
     --sidebar-primary: #d6ab47;
-    --sidebar-primary-foreground: #2a1830;
-    --sidebar-accent: #3d2945;
-    --sidebar-accent-foreground: #fbf6ec;
-    --sidebar-border: rgb(251 246 236 / 10%);
+    --sidebar-primary-foreground: #141416;
+    --sidebar-accent: #222225;
+    --sidebar-accent-foreground: #f4f4f5;
+    --sidebar-border: rgb(255 255 255 / 8%);
     --sidebar-ring: #d6ab47;
 }
 

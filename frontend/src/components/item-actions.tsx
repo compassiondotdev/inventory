@@ -47,7 +47,7 @@ export function ActionButtons({ item, className, compact }: { item: ItemX; class
             className={cn(
               'flex flex-col items-center justify-center gap-1.5 rounded-xl bg-card text-xs font-medium ring-1 ring-foreground/10 transition hover:bg-accent hover:ring-foreground/20 active:scale-[0.98]',
               compact ? 'h-16' : 'h-[4.5rem]',
-              a.kind === 'check' && 'bg-brand text-brand-foreground ring-0 hover:bg-brand/90',
+              a.kind === 'check' && 'bg-primary text-primary-foreground ring-0 hover:bg-primary/90',
             )}
           >
             <a.icon className="size-5" />

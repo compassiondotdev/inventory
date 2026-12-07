@@ -71,7 +71,7 @@ export default function Dashboard() {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* count progress: the one number the team works towards */}
-        <div className="relative overflow-hidden rounded-xl bg-night p-5 text-white shadow-sm lg:col-span-5 dark:bg-plum dark:ring-1 dark:ring-white/10">
+        <div className="relative overflow-hidden rounded-xl bg-night p-5 text-white shadow-sm lg:col-span-5 dark:bg-card dark:ring-1 dark:ring-white/10">
           <div className="flex items-center gap-2 text-xs font-medium text-white/70">
             <span className="size-1.5 rounded-full bg-gold" /> Count progress
           </div>
