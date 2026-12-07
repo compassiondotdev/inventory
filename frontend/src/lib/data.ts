@@ -161,3 +161,29 @@ export function filterItems(d: Data, q: URLSearchParams | ItemFilters): ItemX[] 
   }
   return rows.sort(sorts[get('sort')] || sorts.location)
 }
+
+export type Fold = { item: ItemX; members?: { item: ItemX; away: boolean }[] }
+
+/**
+ * Folds set members under their set, keeping the list's order (a set takes the place of its first member).
+ * `here` says which items are in the place being looked at; members that are not are marked `away`
+ * (by default: away from the set's own location). Retired members only show when they are here.
+ */
+export function foldSets(d: Data, list: ItemX[], here?: (i: ItemX) => boolean): Fold[] {
+  const out: Fold[] = []
+  const seen = new Set<string>()
+  for (const i of list) {
+    const set = i.tier === 'set' ? i : i.set ? d.itemBy[i.set] : undefined
+    if (!set) { out.push({ item: i }); continue }
+    if (seen.has(set.code)) continue
+    seen.add(set.code)
+    const isHere = here || ((m: ItemX) => m.location === set.location)
+    out.push({
+      item: set,
+      members: (d.members[set.code] || [])
+        .map((m) => ({ item: m, away: !isHere(m) }))
+        .filter((m) => !m.away || isActive(m.item)),
+    })
+  }
+  return out
+}

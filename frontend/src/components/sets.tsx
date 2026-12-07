@@ -1,8 +1,8 @@
 // Sets: separate items that belong together (a speaker pair). Each member keeps its own code, label and serial;
 // counting, moving or lending the set does it to every member.
 import { useQueryClient } from '@tanstack/react-query'
-import { Boxes, Plus, Search, X } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { Boxes, MapPin, Plus, Search, X } from 'lucide-react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { useD } from '@/App'
@@ -15,7 +15,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { api, type Item } from '@/lib/api'
-import { useAction, type Data, type ItemX } from '@/lib/data'
+import { useAction, type Data, type Fold, type ItemX } from '@/lib/data'
 import { cn } from '@/lib/utils'
 
 const join = (codes: string[], set: string) => api<{ changed: number }>('POST', '/api/bulk', { codes, action: 'join', set })
@@ -246,5 +246,51 @@ export function SetRow({ item, Shown }: { item: ItemX; Shown: (p: { children: Re
         <GroupDialog codes={[item.code]} open={making} onOpenChange={setMaking} onDone={() => setMaking(false)} startNew />
       </dd>
     </div>
+  )
+}
+
+/** A set's photo, or a set icon when it has none. */
+export function ItemThumb({ item, className }: { item: ItemX; className?: string }) {
+  if (item.tier !== 'set' || item.photos[0]) return <Thumb photo={item.photos[0]} className={className} />
+  return <div className={cn('grid size-10 shrink-0 place-items-center rounded-lg bg-brand/10 text-brand', className)}><Boxes className="size-5" /></div>
+}
+
+/**
+ * A compact list where set members sit under their set. `row` draws a top-level line; members get a standard
+ * indented line, greyed out with their location when they are somewhere else.
+ */
+export function FoldedList({ folds, row, skip, href = (c) => `/i/${c}` }: {
+  folds: Fold[]; row: (i: ItemX) => ReactNode; skip?: string; href?: (code: string) => string
+}) {
+  const d = useD()
+  return (
+    <ul className="divide-y">
+      {folds.map((f) => (
+        <li key={f.item.code}>
+          {row(f.item)}
+          {!!f.members?.length && (
+            <ul className="pb-1.5">
+              {f.members.filter((m) => m.item.code !== skip).map(({ item: m, away }) => (
+                <li key={m.code}>
+                  <Link to={href(m.code)} title={away ? `Part of this set, but kept in ${m.path}` : undefined}
+                    className={cn('flex items-center gap-3 py-1.5 pr-4 pl-9 hover:bg-accent/50', away && 'text-muted-foreground')}>
+                    <span className="h-7 border-l-2 border-brand/25" />
+                    <Thumb photo={m.photos[0]} className={cn('size-7 rounded-md', away && 'opacity-40 grayscale')} />
+                    <div className="min-w-0 flex-1">
+                      <div className={cn('truncate text-sm', away && 'opacity-70')}>{m.name}</div>
+                      <div className="truncate text-xs text-muted-foreground">
+                        <span className="font-mono">{m.code}</span>{m.serial && <> · SN <span className="font-mono">{m.serial}</span></>}
+                        {away && <span className="ml-1 inline-flex items-center gap-0.5 font-medium text-amber-700 dark:text-amber-400"><MapPin className="size-3" />In another location: {m.path}</span>}
+                      </div>
+                    </div>
+                    {!away && <StatusBadge d={d} status={m.status} />}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </li>
+      ))}
+    </ul>
   )
 }

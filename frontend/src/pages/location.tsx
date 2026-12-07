@@ -13,7 +13,8 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { api, type Event } from '@/lib/api'
 import { itemHref, locationContext } from '@/lib/browse'
-import { TIER_ORDER, isActive, isCountable, useAction, type TreeNode } from '@/lib/data'
+import { TIER_ORDER, foldSets, isActive, isCountable, useAction, type TreeNode } from '@/lib/data'
+import { FoldedList, ItemThumb } from '@/components/sets'
 import { when } from '@/lib/format'
 
 export default function LocationPage() {
@@ -92,24 +93,24 @@ export default function LocationPage() {
               })}
             </Panel>
           )}
-          <Panel title={`Items here (${here.length})`} bodyClass="p-0">
+          <Panel title={`Items here (${here.filter((i) => i.tier !== 'set').length})`} bodyClass="p-0">
             {here.length ? (
-              <ul className="divide-y">
-                {here.map((i) => (
-                  <li key={i.code}>
-                    <Link to={itemHref(i.code, locationContext(code))} className="flex items-center gap-3 px-4 py-2.5 hover:bg-accent/50">
-                      <Thumb photo={i.photos[0]} />
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate text-sm font-medium">{i.name}</div>
-                        <div className="truncate text-xs text-muted-foreground"><span className="font-mono">{i.code}</span>{(i.brand || i.model) && ` · ${[i.brand, i.model].filter(Boolean).join(' ')}`}</div>
-                      </div>
-                      <span className="hidden text-sm text-muted-foreground tabular sm:block">× {i.quantity ?? '?'}</span>
-                      <span className="hidden md:block"><CountedBadge item={i} short /></span>
-                      <StatusBadge d={d} status={i.status} />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+              <FoldedList folds={foldSets(d, here, (i) => i.location === code)} href={(c) => itemHref(c, locationContext(code))} row={(i) => (
+                <Link to={itemHref(i.code, locationContext(code))} className="flex items-center gap-3 px-4 py-2.5 hover:bg-accent/50">
+                  <ItemThumb item={i} />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm font-medium">{i.name}</div>
+                    <div className="truncate text-xs text-muted-foreground">
+                      <span className="font-mono">{i.code}</span>
+                      {i.tier === 'set' ? ` · set of ${d.members[i.code]?.length || 0}${i.location !== code ? ` · kept in ${i.path}` : ''}`
+                        : (i.brand || i.model) && ` · ${[i.brand, i.model].filter(Boolean).join(' ')}`}
+                    </div>
+                  </div>
+                  {i.tier !== 'set' && <span className="hidden text-sm text-muted-foreground tabular sm:block">× {i.quantity ?? '?'}</span>}
+                  <span className="hidden md:block"><CountedBadge item={i} short /></span>
+                  <StatusBadge d={d} status={i.status} />
+                </Link>
+              )} />
             ) : <div className="px-4 py-8 text-center text-sm text-muted-foreground">Nothing directly in here.</div>}
           </Panel>
         </div>

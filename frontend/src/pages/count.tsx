@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { Check, CheckCheck, ChevronDown, Loader2, X } from 'lucide-react'
+import { Boxes, Check, CheckCheck, ChevronDown, Loader2, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { api, type Audit } from '@/lib/api'
-import { TIER_ORDER, isCountable, type ItemX } from '@/lib/data'
+import { TIER_ORDER, foldSets, isCountable, type ItemX } from '@/lib/data'
 import { day } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -29,6 +29,7 @@ export default function CountPage() {
     return d.items.filter((i) => sub.has(i.location) && isCountable(i))
       .sort((a, b) => a.path.localeCompare(b.path) || TIER_ORDER[a.tier] - TIER_ORDER[b.tier] || a.name.localeCompare(b.name))
   }, [d, code, l])
+  const sub = useMemo(() => (l ? d.subtree(code) : new Set<string>()), [d, code, l])
   const [lines, setLines] = useState<Record<string, Line>>({})
   const [notes, setNotes] = useState('')
   const [show, setShow] = useState<'all' | 'todo' | 'done'>('all')
@@ -102,50 +103,80 @@ export default function CountPage() {
 
       {!rows.length ? <Empty title="No items in this location" /> : (
         <div className="space-y-2">
-          {shown.map((i) => {
-            const x = line(i.code)
-            const head = i.path !== lastPath ? i.path : null
-            lastPath = i.path
-            const diff = x.qty !== '' && i.quantity != null ? Number(x.qty) - i.quantity : null
-            return (
-              <div key={i.code}>
-                {head && <div className="px-1 pt-3 pb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">{head}</div>}
+          {(() => {
+            const shownCodes = new Set(shown.map((i) => i.code))
+            const card = (i: ItemX) => {
+              const x = line(i.code)
+              const diff = x.qty !== '' && i.quantity != null ? Number(x.qty) - i.quantity : null
+              return (
                 <div className={cn('rounded-xl bg-card p-3 ring-1 ring-foreground/[0.07] transition',
-                  x.result === 'found' && 'ring-emerald-500/40', x.result === 'missing' && 'bg-red-50/60 ring-red-500/40 dark:bg-red-500/5',
-                  x.qty !== '' && x.result === 'skip' && 'ring-emerald-500/40')}>
-                  <div className="flex items-center gap-3">
-                    <Thumb photo={i.photos[0]} className="size-12" />
-                    <div className="min-w-0 flex-1">
-                      <Link to={`/i/${i.code}`} className="block truncate text-sm font-medium hover:underline">{i.name}</Link>
-                      <div className="truncate text-xs text-muted-foreground">
-                        {[i.code, [i.brand, i.model].filter(Boolean).join(' '), i.serial && `SN ${i.serial}`].filter(Boolean).join(' · ')}
+                    x.result === 'found' && 'ring-emerald-500/40', x.result === 'missing' && 'bg-red-50/60 ring-red-500/40 dark:bg-red-500/5',
+                    x.qty !== '' && x.result === 'skip' && 'ring-emerald-500/40')}>
+                    <div className="flex items-center gap-3">
+                      <Thumb photo={i.photos[0]} className="size-12" />
+                      <div className="min-w-0 flex-1">
+                        <Link to={`/i/${i.code}`} className="block truncate text-sm font-medium hover:underline">{i.name}</Link>
+                        <div className="truncate text-xs text-muted-foreground">
+                          {[i.code, [i.brand, i.model].filter(Boolean).join(' '), i.serial && `SN ${i.serial}`].filter(Boolean).join(' · ')}
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          expected {i.quantity ?? '?'} · {i.check === 'ok' ? `counted ${day(i.lastChecked)}` : <span className="text-amber-600 dark:text-amber-400">not counted recently</span>}
+                        </div>
                       </div>
-                      <div className="text-xs text-muted-foreground">
-                        expected {i.quantity ?? '?'} · {i.check === 'ok' ? `counted ${day(i.lastChecked)}` : <span className="text-amber-600 dark:text-amber-400">not counted recently</span>}
+                      <div className="hidden items-center gap-2 sm:flex">
+                        <Controls i={i} x={x} upd={upd} />
                       </div>
                     </div>
-                    <div className="hidden items-center gap-2 sm:flex">
-                      <Controls i={i} x={x} upd={upd} />
-                    </div>
+                    <div className="mt-3 flex items-center gap-2 sm:hidden"><Controls i={i} x={x} upd={upd} /></div>
+                    {diff != null && diff !== 0 && (
+                      <div className="mt-2 grid grid-cols-3 gap-2 rounded-lg bg-muted/60 p-2 text-center text-xs">
+                        <div><div className="text-muted-foreground">Expected</div><div className="text-base font-semibold tabular">{i.quantity}</div></div>
+                        <div><div className="text-muted-foreground">Counted</div><div className="text-base font-semibold tabular">{x.qty}</div></div>
+                        <div><div className="text-muted-foreground">Difference</div><div className={cn('text-base font-semibold tabular', diff < 0 ? 'text-amber-600' : 'text-sky-600')}>{diff > 0 ? '+' : ''}{diff}</div></div>
+                      </div>
+                    )}
+                    {x.open && (
+                      <div className="mt-3 grid gap-2 border-t pt-3 sm:grid-cols-2">
+                        <Pick value={x.condition} onChange={(v) => upd(i.code, { condition: v })} blank={`Condition unchanged${i.condition ? ` (${i.condition})` : ''}`} choices={optChoices(d.conditions)} />
+                        <Input value={x.note} onChange={(e) => upd(i.code, { note: e.target.value })} placeholder="Note" />
+                      </div>
+                    )}
                   </div>
-                  <div className="mt-3 flex items-center gap-2 sm:hidden"><Controls i={i} x={x} upd={upd} /></div>
-                  {diff != null && diff !== 0 && (
-                    <div className="mt-2 grid grid-cols-3 gap-2 rounded-lg bg-muted/60 p-2 text-center text-xs">
-                      <div><div className="text-muted-foreground">Expected</div><div className="text-base font-semibold tabular">{i.quantity}</div></div>
-                      <div><div className="text-muted-foreground">Counted</div><div className="text-base font-semibold tabular">{x.qty}</div></div>
-                      <div><div className="text-muted-foreground">Difference</div><div className={cn('text-base font-semibold tabular', diff < 0 ? 'text-amber-600' : 'text-sky-600')}>{diff > 0 ? '+' : ''}{diff}</div></div>
-                    </div>
-                  )}
-                  {x.open && (
-                    <div className="mt-3 grid gap-2 border-t pt-3 sm:grid-cols-2">
-                      <Pick value={x.condition} onChange={(v) => upd(i.code, { condition: v })} blank={`Condition unchanged${i.condition ? ` (${i.condition})` : ''}`} choices={optChoices(d.conditions)} />
-                      <Input value={x.note} onChange={(e) => upd(i.code, { note: e.target.value })} placeholder="Note" />
-                    </div>
-                  )}
+              )
+            }
+            const away = (m: ItemX) => (
+              <div key={m.code} className="flex items-center gap-3 rounded-xl border border-dashed p-3 text-muted-foreground">
+                <Thumb photo={m.photos[0]} className="size-12 opacity-40 grayscale" />
+                <div className="min-w-0 flex-1">
+                  <Link to={`/i/${m.code}`} className="block truncate text-sm hover:underline">{m.name}</Link>
+                  <div className="truncate text-xs"><span className="font-mono">{m.code}</span>{m.serial && ` · SN ${m.serial}`}</div>
+                  <div className="text-xs font-medium text-amber-700 dark:text-amber-400">In another location: {m.path}. Not part of this count.</div>
                 </div>
               </div>
             )
-          })}
+            return foldSets(d, shown, (i) => sub.has(i.location)).map((f) => {
+              const present = (f.members || []).filter((m) => !m.away && shownCodes.has(m.item.code)).map((m) => m.item)
+              const path = (present[0] || f.item).path
+              const head = path !== lastPath ? path : null
+              lastPath = path
+              return (
+                <div key={f.item.code}>
+                  {head && <div className="px-1 pt-3 pb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">{head}</div>}
+                  {f.members ? (
+                    <div className="rounded-2xl bg-brand/[0.04] p-2 ring-1 ring-brand/15">
+                      <Link to={`/i/${f.item.code}`} className="flex items-center gap-2 px-1.5 pt-0.5 pb-2 text-sm font-medium hover:underline">
+                        <Boxes className="size-4 text-brand" /> {f.item.name}
+                        <span className="font-normal text-muted-foreground">· set of {f.members.length}</span>
+                      </Link>
+                      <div className="space-y-2">
+                        {f.members.map((m) => (m.away ? away(m.item) : shownCodes.has(m.item.code) ? <div key={m.item.code}>{card(m.item)}</div> : null))}
+                      </div>
+                    </div>
+                  ) : card(f.item)}
+                </div>
+              )
+            })
+          })()}
           {!shown.length && <div className="py-10 text-center text-sm text-muted-foreground">{show === 'todo' ? 'Everything is done.' : 'Nothing done yet.'}</div>}
           <div className="pt-4">
             <label className="mb-2 block text-sm font-medium" htmlFor="notes">Notes about this count</label>

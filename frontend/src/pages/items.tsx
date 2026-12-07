@@ -65,6 +65,13 @@ export default function Items() {
   const toggleAll = (list: ItemX[], on: boolean) => setSel((s) => { const n = new Set(s); list.forEach((i) => (on ? n.add(i.code) : n.delete(i.code))); return n })
 
   const ctx = itemsContext(q) // item pages opened from here can step through this same list
+  const loc = q.get('loc')
+  const here = useMemo(() => {
+    if (!loc) return undefined
+    if (loc === 'none') return (i: ItemX) => !d.locBy[i.location]
+    const sub = d.subtree(loc)
+    return (i: ItemX) => sub.has(i.location)
+  }, [d, loc])
   const order = (view === 'grouped' ? Object.values(groupBy(rows)).flat() : rows).map((i) => i.code) // as shown on screen
   const open = (i: ItemX) => {
     if (window.matchMedia('(min-width: 1024px)').matches) setPreview(i.code)
@@ -136,7 +143,7 @@ export default function Items() {
           ))}
         </div>
       ) : (
-        <ItemTable d={d} rows={rows} sel={sel} toggle={toggle} toggleAll={toggleAll} open={open} ctx={ctx} active={preview} />
+        <ItemTable d={d} rows={rows} sel={sel} toggle={toggle} toggleAll={toggleAll} open={open} ctx={ctx} active={preview} here={here} />
       )}
 
       <BulkBar codes={selected} clear={() => setSel(new Set())} />
@@ -161,9 +168,11 @@ function groupBy(rows: ItemX[]) {
   return Object.fromEntries(Object.entries(g).sort(([a], [b]) => a.localeCompare(b)))
 }
 
-function ItemTable({ d, rows, sel, toggle, toggleAll, open, ctx, active, hideLocation }: {
+function ItemTable({ d, rows, sel, toggle, toggleAll, open, ctx, active, hideLocation, here }: {
   d: Data; rows: ItemX[]; sel: Set<string>; toggle: (c: string, on: boolean) => void
   toggleAll: (l: ItemX[], on: boolean) => void; open: (i: ItemX) => void; ctx: string; active?: string | null; hideLocation?: boolean
+  /** which members count as "here" when a set is unfolded (default: with the set) */
+  here?: (i: ItemX) => boolean
 }) {
   const all = rows.every((r) => sel.has(r.code))
   const some = rows.some((r) => sel.has(r.code))
@@ -188,10 +197,12 @@ function ItemTable({ d, rows, sel, toggle, toggleAll, open, ctx, active, hideLoc
             </tr>
           </thead>
           <tbody className="divide-y">
-            {rows.flatMap((r) => [r, ...(r.tier === 'set' && unfolded.has(r.code) ? (d.members[r.code] || []).map((m) => ({ ...m, child: true })) : [])]).map((i: ItemX & { child?: boolean }) => (
+            {rows.flatMap((r) => [r, ...(r.tier === 'set' && unfolded.has(r.code)
+              ? (d.members[r.code] || []).map((m) => ({ ...m, child: true, away: here ? !here(m) : m.location !== r.location })) : [])])
+              .map((i: ItemX & { child?: boolean; away?: boolean }) => (
               <tr key={(i.child ? 'm-' : '') + i.code} onClick={() => open(i)} data-active={active === i.code || undefined}
                 ref={active === i.code ? (el) => { el?.scrollIntoView({ block: 'nearest' }) } : undefined}
-                className={cn('group cursor-pointer scroll-my-24 hover:bg-accent/50', i.child && 'bg-muted/30', sel.has(i.code) && 'bg-brand/[0.06]', active === i.code && 'bg-accent shadow-[inset_3px_0_0_var(--color-brand)]')}>
+                className={cn('group cursor-pointer scroll-my-24 hover:bg-accent/50', i.child && 'bg-muted/30', i.away && 'text-muted-foreground [&_img]:opacity-40 [&_img]:grayscale', sel.has(i.code) && 'bg-brand/[0.06]', active === i.code && 'bg-accent shadow-[inset_3px_0_0_var(--color-brand)]')}>
                 <td className="py-2 pl-4" onClick={(e) => e.stopPropagation()}>
                   {!i.child && <Checkbox checked={sel.has(i.code)} onCheckedChange={(v) => toggle(i.code, !!v)} aria-label={`Select ${i.code}`} />}
                 </td>
@@ -211,6 +222,7 @@ function ItemTable({ d, rows, sel, toggle, toggleAll, open, ctx, active, hideLoc
                       </Link>
                       <div className="truncate text-xs text-muted-foreground">
                         {i.set && !i.child && <span className="text-brand">In set {i.set} · </span>}
+                        {i.away && <span className="font-medium text-amber-700 dark:text-amber-400">In another location: {i.path} · </span>}
                         {i.tier === 'set' ? (d.members[i.code] || []).map((m) => m.code).join(', ') || 'No items yet'
                           : [[i.brand, i.model].filter(Boolean).join(' '), i.serial && `SN ${i.serial}`].filter(Boolean).join(' · ') || i.category || ' '}
                       </div>

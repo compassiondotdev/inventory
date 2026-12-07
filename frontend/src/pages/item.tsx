@@ -11,7 +11,7 @@ import { ActionButtons, ActionDialog, useItemAction } from '@/components/item-ac
 import { EditValue, ItemFacts, QuantityStepper } from '@/components/inline-edit'
 import { ItemPager } from '@/components/item-pager'
 import { Photos } from '@/components/photos'
-import { GroupDialog, PartOfSet, SetMembers } from '@/components/sets'
+import { FoldedList, GroupDialog, ItemThumb, PartOfSet, SetMembers } from '@/components/sets'
 import { Timeline } from '@/components/timeline'
 import { Button } from '@/components/ui/button'
 import {
@@ -20,7 +20,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { api, type Event } from '@/lib/api'
 import { useBrowse } from '@/lib/browse'
-import { isActive, isOverdue, useAction } from '@/lib/data'
+import { foldSets, isActive, isOverdue, useAction } from '@/lib/data'
 import { day } from '@/lib/format'
 
 export default function ItemPage() {
@@ -196,18 +196,18 @@ export default function ItemPage() {
           )}
           <Panel title={<>Also in {d.locBy[it.location]?.name || 'no location'}</>} bodyClass="p-0">
             {sibs.length ? (
-              <ul className="divide-y">
-                {sibs.slice(0, 12).map((i) => (
-                  <li key={i.code}>
-                    <Link to={`/i/${i.code}`} className="flex items-center gap-3 px-4 py-2 hover:bg-accent/50">
-                      <Thumb photo={i.photos[0]} className="size-8 rounded-md" />
-                      <span className="min-w-0 flex-1 truncate text-sm">{i.name}</span>
-                      <span className="font-mono text-xs text-muted-foreground">{i.code}</span>
-                    </Link>
-                  </li>
-                ))}
-                {sibs.length > 12 && <li className="px-4 py-2 text-sm"><Link to={`/items?loc=${it.location}`} className="text-muted-foreground hover:text-foreground">{sibs.length - 12} more…</Link></li>}
-              </ul>
+              <>
+                <FoldedList folds={foldSets(d, sibs, (i) => i.location === it.location).slice(0, 12)} skip={code} row={(i) => (
+                  <Link to={`/i/${i.code}`} className="flex items-center gap-3 px-4 py-2 hover:bg-accent/50">
+                    <ItemThumb item={i} className="size-8 rounded-md" />
+                    <span className="min-w-0 flex-1 truncate text-sm">
+                      {i.name}{i.tier === 'set' && <span className="text-muted-foreground"> ×{d.members[i.code]?.length || 0}</span>}
+                    </span>
+                    <span className="font-mono text-xs text-muted-foreground">{i.code}</span>
+                  </Link>
+                )} />
+                {foldSets(d, sibs).length > 12 && <div className="border-t px-4 py-2 text-sm"><Link to={`/items?loc=${it.location}`} className="text-muted-foreground hover:text-foreground">{foldSets(d, sibs).length - 12} more…</Link></div>}
+              </>
             ) : <div className="px-4 py-6 text-center text-sm text-muted-foreground">Nothing else here.</div>}
           </Panel>
         </aside>
