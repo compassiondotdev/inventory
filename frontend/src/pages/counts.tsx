@@ -3,12 +3,12 @@ import { Link, useParams } from 'react-router'
 import { useD } from '@/App'
 import { Bar, Empty, PageHeader, Panel, Pill, Stat, type Tone } from '@/components/bits'
 import { Button } from '@/components/ui/button'
-import { isActive } from '@/lib/data'
+import { isCountable } from '@/lib/data'
 import { dt, when } from '@/lib/format'
 
 export function Audits() {
   const d = useD()
-  const act = d.items.filter(isActive)
+  const act = d.items.filter(isCountable)
   return (
     <>
       <PageHeader title="Counts" subtitle="Walk through a room and tick off what's there. Every count is kept here." />

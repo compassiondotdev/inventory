@@ -38,8 +38,12 @@ export default function CountPage() {
 
   const line = (c: string) => lines[c] || blank
   const upd = (c: string, p: Partial<Line>) => setLines((o) => ({ ...o, [c]: { ...(o[c] || blank), ...p } }))
-  const isDone = (i: ItemX) => line(i.code).result !== 'skip' || line(i.code).qty !== ''
+  // filled in on this sheet
+  const touched = (i: ItemX) => line(i.code).result !== 'skip' || line(i.code).qty !== ''
+  // done: filled in now, or already counted recently (here or on another location's sheet), as on the Counts page
+  const isDone = (i: ItemX) => touched(i) || i.check === 'ok'
   const done = rows.filter(isDone).length
+  const filled = rows.filter(touched).length
   const missing = rows.filter((i) => line(i.code).result === 'missing').length
   const pct = rows.length ? Math.round((100 * done) / rows.length) : 0
   const shown = rows.filter((i) => show === 'all' || (show === 'done') === isDone(i))
@@ -51,7 +55,7 @@ export default function CountPage() {
   })
 
   const save = async () => {
-    if (!done) return toast.error('Nothing was filled in yet.')
+    if (!filled) return toast.error('Nothing was filled in yet.')
     setBusy(true)
     try {
       const body = {
@@ -79,7 +83,7 @@ export default function CountPage() {
       <PageHeader
         crumbs={[{ to: '/counts', label: 'Counts' }, { to: `/l/${code}`, label: l.path }]}
         title={`Count ${l.name}`}
-        subtitle="Tap Found or Missing for each item. For bulk stock, type how many you see. Rows you leave alone are not changed."
+        subtitle={`Tap Found or Missing for each item. For bulk stock, type how many you see. Rows you leave alone are not changed. Items counted in the last ${d.staleDays % 365 === 0 ? `${(d.staleDays / 365) * 12} months` : `${d.staleDays} days`} are already done; you can still count them again.`}
       />
 
       {/* progress header */}
@@ -111,7 +115,7 @@ export default function CountPage() {
               return (
                 <div className={cn('rounded-xl bg-card p-3 ring-1 ring-foreground/[0.07] transition',
                     x.result === 'found' && 'ring-emerald-500/40', x.result === 'missing' && 'bg-red-50/60 ring-red-500/40 dark:bg-red-500/5',
-                    x.qty !== '' && x.result === 'skip' && 'ring-emerald-500/40')}>
+                    x.qty !== '' && x.result === 'skip' && 'ring-emerald-500/40', !touched(i) && i.check === 'ok' && 'ring-emerald-500/20')}>
                     <div className="flex items-center gap-3">
                       <Thumb photo={i.photos[0]} className="size-12" />
                       <div className="min-w-0 flex-1">
@@ -120,7 +124,9 @@ export default function CountPage() {
                           {[i.code, [i.brand, i.model].filter(Boolean).join(' '), i.serial && `SN ${i.serial}`].filter(Boolean).join(' · ')}
                         </div>
                         <div className="text-xs text-muted-foreground">
-                          expected {i.quantity ?? '?'} · {i.check === 'ok' ? `counted ${day(i.lastChecked)}` : <span className="text-amber-600 dark:text-amber-400">not counted recently</span>}
+                          expected {i.quantity ?? '?'} · {i.check === 'ok'
+                            ? <span className="text-emerald-700 dark:text-emerald-400">already counted {day(i.lastChecked)}{i.checkedBy && ` by ${i.checkedBy}`}</span>
+                            : <span className="text-amber-600 dark:text-amber-400">{i.check === 'never' ? 'never counted' : 'not counted recently'}</span>}
                         </div>
                       </div>
                       <div className="hidden items-center gap-2 sm:flex">
@@ -187,7 +193,7 @@ export default function CountPage() {
 
       <div className="sticky bottom-20 z-20 mt-6 flex items-center justify-between gap-3 rounded-2xl bg-night p-2 pl-4 text-white shadow-2xl lg:bottom-4">
         <span className="text-sm">{rows.length - done ? `${rows.length - done} item${rows.length - done === 1 ? '' : 's'} to go` : 'All done'}</span>
-        <Button onClick={save} disabled={busy || !done} variant="gold">
+        <Button onClick={save} disabled={busy || !filled} variant="gold">
           {busy && <Loader2 className="animate-spin" />} Save count
         </Button>
       </div>
