@@ -1,14 +1,28 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/geist";
+@import "@fontsource/poppins/300.css";
+@import "@fontsource/poppins/400.css";
+@import "@fontsource/poppins/500.css";
+@import "@fontsource/poppins/600.css";
+@import "@fontsource-variable/playfair-display/wght.css";
 @import "@fontsource-variable/geist-mono";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-    --font-heading: var(--font-sans);
-    --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+    /* Compassion Global Ministries style guide: Playfair for headings, Poppins for text */
+    --font-heading: 'Playfair Display Variable', ui-serif, Georgia, serif;
+    --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+    --color-plum: #3e1d4c;
+    --color-purple: #703e7e;
+    --color-lilac: #c9b3d3;
+    --color-gold: #d6ab47;
+    --color-gold-deep: #a97f22;
+    --color-cream: #fbf6ec;
+    --color-sand: #f3e8d4;
+    --color-night: #2a1830;
+    --color-ink: #2b2230;
     --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
     --color-brand: var(--brand);
     --color-brand-foreground: var(--brand-foreground);
@@ -54,78 +68,80 @@
 }
 
 :root {
-    --brand-foreground: oklch(0.99 0 0);
-    --brand: oklch(0.6 0.14 160);
-    --canvas: oklch(0.965 0.005 247);
-    --background: oklch(0.982 0.003 247);
-    --foreground: oklch(0.2 0.02 255);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.2 0.02 255);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.2 0.02 255);
-    --primary: oklch(0.28 0.04 245);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.955 0.005 247);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.955 0.005 247);
-    --muted-foreground: oklch(0.52 0.018 255);
-    --accent: oklch(0.95 0.008 247);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.915 0.006 250);
-    --input: oklch(0.9 0.008 250);
-    --ring: oklch(0.62 0.12 158);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
+    /* church palette: cream page, ink text, purple actions, gold highlights */
+    --brand: #703e7e;
+    --brand-foreground: #ffffff;
+    --canvas: #f8f1e4;
+    --background: #fbf6ec;
+    --foreground: #2b2230;
+    --card: #fffdf9;
+    --card-foreground: #2b2230;
+    --popover: #fffdf9;
+    --popover-foreground: #2b2230;
+    --primary: #703e7e;
+    --primary-foreground: #ffffff;
+    --secondary: #f3e8d4;
+    --secondary-foreground: #3e1d4c;
+    --muted: #f3e8d4;
+    --muted-foreground: #6e6272;
+    --accent: #f0e6f1;
+    --accent-foreground: #3e1d4c;
+    --destructive: #b42318;
+    --border: #e9dcc7;
+    --input: #e2d3bb;
+    --ring: #703e7e;
+    --chart-1: #703e7e;
+    --chart-2: #d6ab47;
+    --chart-3: #c9b3d3;
+    --chart-4: #a97f22;
+    --chart-5: #3e1d4c;
     --radius: 0.75rem;
-    --sidebar: oklch(1 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.925 0.006 250);
-    --sidebar-ring: oklch(0.708 0 0);
+    --sidebar: #fffdf9;
+    --sidebar-foreground: #2b2230;
+    --sidebar-primary: #703e7e;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #f0e6f1;
+    --sidebar-accent-foreground: #3e1d4c;
+    --sidebar-border: #e9dcc7;
+    --sidebar-ring: #703e7e;
 }
 
 .dark {
-    --brand-foreground: oklch(0.16 0.02 160);
-    --brand: oklch(0.68 0.14 160);
-    --canvas: oklch(0.135 0.008 255);
-    --background: oklch(0.16 0.008 255);
-    --foreground: oklch(0.96 0.005 250);
-    --card: oklch(0.2 0.01 255);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.21 0.01 255);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.93 0.01 245);
-    --primary-foreground: oklch(0.2 0.02 255);
-    --secondary: oklch(0.25 0.01 255);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.25 0.01 255);
-    --muted-foreground: oklch(0.7 0.015 255);
-    --accent: oklch(0.27 0.012 255);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.65 0.13 160);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.18 0.009 255);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+    /* night: the website footer colour; gold actions like the site's "Give" button */
+    --brand: #c9b3d3;
+    --brand-foreground: #2a1830;
+    --canvas: #22131f;
+    --background: #2a1830;
+    --foreground: #fbf6ec;
+    --card: #33203a;
+    --card-foreground: #fbf6ec;
+    --popover: #382440;
+    --popover-foreground: #fbf6ec;
+    --primary: #d6ab47;
+    --primary-foreground: #2a1830;
+    --secondary: #3d2945;
+    --secondary-foreground: #fbf6ec;
+    --muted: #3d2945;
+    --muted-foreground: #b9a9be;
+    --accent: #45304e;
+    --accent-foreground: #fbf6ec;
+    --destructive: #f0857a;
+    --border: rgb(251 246 236 / 11%);
+    --input: rgb(251 246 236 / 16%);
+    --ring: #d6ab47;
+    --chart-1: #c9b3d3;
+    --chart-2: #d6ab47;
+    --chart-3: #8f6a9b;
+    --chart-4: #a97f22;
+    --chart-5: #fbf6ec;
+    --sidebar: #241429;
+    --sidebar-foreground: #fbf6ec;
+    --sidebar-primary: #d6ab47;
+    --sidebar-primary-foreground: #2a1830;
+    --sidebar-accent: #3d2945;
+    --sidebar-accent-foreground: #fbf6ec;
+    --sidebar-border: rgb(251 246 236 / 10%);
+    --sidebar-ring: #d6ab47;
 }
 
 @layer base {
@@ -140,6 +156,11 @@
     }
   html {
     @apply font-sans;
+    }
+  h1, .font-heading {
+    font-family: var(--font-heading);
+    font-weight: 500;
+    letter-spacing: -0.005em;
     }
 }
 @layer base {

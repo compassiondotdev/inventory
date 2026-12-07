@@ -254,6 +254,9 @@ func (s *Service) checkInput(ctx context.Context, in *ItemInput) error {
 	if in.Condition != "" && !contains(Conditions, in.Condition) {
 		return bad("Unknown condition %q.", in.Condition)
 	}
+	if in.Tier == "set" { // a set's size is its members
+		in.Quantity, in.Serial = nil, ""
+	}
 	if in.Tier == "asset" && in.Quantity == nil {
 		one := 1
 		in.Quantity = &one
@@ -364,6 +367,7 @@ func describe(a, b Item, paths map[string]string) string {
 	add("brand", a.Brand, b.Brand)
 	add("model", a.Model, b.Model)
 	add("serial", a.Serial, b.Serial)
+	add("set", a.Set, b.Set)
 	if a.Location != b.Location {
 		out = append(out, fmt.Sprintf("location: %s → %s", dash(paths[a.Location]), dash(paths[b.Location])))
 	}
@@ -390,8 +394,19 @@ func (s *Service) Action(ctx context.Context, code string, a ActionInput, actor 
 	if err != nil {
 		return nil, err
 	}
+	if it.Tier == "set" {
+		a.Quantity = nil // a set's size is its members
+		if done, err := s.setAction(ctx, it, a, actor); done || err != nil {
+			return it, err
+		}
+		if it, err = s.Item(ctx, code); err != nil { // reread: a member's action may not change the set, but be safe
+			return nil, err
+		}
+	}
 	var msg string
 	switch a.Kind {
+	case "join":
+		return s.join(ctx, it, strings.ToUpper(strings.TrimSpace(a.Set)), actor)
 	case "check":
 		msg = "checked: present"
 		it.LastChecked, it.CheckedBy = s.Today(), actor
@@ -489,17 +504,178 @@ func (s *Service) Action(ctx context.Context, code string, a ActionInput, actor 
 	default:
 		return nil, bad("Unknown action %q.", a.Kind)
 	}
+	if a.via != "" {
+		msg += " (with set " + a.via + ")"
+	}
 	if err := s.saveItem(ctx, it); err != nil {
 		return nil, err
 	}
 	return it, s.log(ctx, a.Kind, msg, actor, it.Code, "")
 }
 
-// Bulk applies check, move or status to several items; it returns how many changed.
-func (s *Service) Bulk(ctx context.Context, codes []string, action, location, status, actor string) (int, error) {
+// ------------------------------------------------------------------ sets
+
+// Members lists the items in a set.
+func (s *Service) Members(ctx context.Context, set string) ([]Item, error) {
+	items, err := s.Items(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var out []Item
+	for _, it := range items {
+		if it.Set == set {
+			out = append(out, it)
+		}
+	}
+	return out, nil
+}
+
+// join puts an item in a set, or takes it out when set is "".
+func (s *Service) join(ctx context.Context, it *Item, set, actor string) (*Item, error) {
+	if set == it.Set {
+		return it, nil
+	}
+	if it.Tier == "set" {
+		return nil, bad("A set can't be part of another set.")
+	}
+	var msg string
+	if set == "" {
+		old, _ := s.Item(ctx, it.Set)
+		msg = "taken out of set " + it.Set
+		if old != nil {
+			msg += " " + old.Name
+		}
+	} else {
+		st, err := s.Item(ctx, set)
+		if errors.Is(err, ErrNotFound) || (err == nil && st.Tier != "set") {
+			return nil, bad("%s is not a set.", set)
+		}
+		if err != nil {
+			return nil, err
+		}
+		msg = "added to set " + st.Code + " " + st.Name
+		if st.Location == "" && it.Location != "" { // a new, empty set takes the place of its first member
+			st.Location = it.Location
+			if err := s.saveItem(ctx, st); err != nil {
+				return nil, err
+			}
+		}
+	}
+	it.Set = set
+	if err := s.saveItem(ctx, it); err != nil {
+		return nil, err
+	}
+	return it, s.log(ctx, "set", msg, actor, it.Code, "")
+}
+
+// setAction passes an action on a set to its members. done means the set itself needs nothing more.
+func (s *Service) setAction(ctx context.Context, set *Item, a ActionInput, actor string) (done bool, err error) {
+	if a.Kind == "note" || a.Kind == "join" {
+		return false, nil
+	}
+	members, err := s.Members(ctx, set.Code)
+	if err != nil {
+		return false, err
+	}
+	child := ActionInput{Kind: a.Kind, Location: a.Location, Status: a.Status, via: set.Code}
+	switch a.Kind {
+	case "check", "move", "status":
+		if a.Kind == "move" {
+			if _, err := s.Location(ctx, a.Location); err != nil {
+				return false, bad("Choose a location.")
+			}
+		}
+		if a.Kind == "status" && keyFor(Statuses, a.Status) == "" {
+			return false, bad("Choose a status.")
+		}
+		for _, m := range members {
+			if (a.Kind == "check" && m.Status == "retired") || (a.Kind == "move" && m.Location == a.Location) ||
+				(a.Kind == "status" && m.Status == keyFor(Statuses, a.Status)) {
+				continue
+			}
+			if _, err := s.Action(ctx, m.Code, child, actor); err != nil {
+				return false, fmt.Errorf("%s: %w", m.Code, err)
+			}
+		}
+		return false, nil // the set itself is counted / moved / changed too
+	case "loan":
+		b := strings.TrimSpace(a.Borrower)
+		if b == "" {
+			return false, bad("Who is borrowing it?")
+		}
+		n := 0
+		for _, m := range members {
+			q := 1
+			if m.Quantity != nil {
+				q = *m.Quantity - m.OnLoan
+			}
+			if m.Status == "retired" || q < 1 {
+				continue
+			}
+			child.Borrower, child.Purpose, child.Due, child.Note, child.Qty = b, a.Purpose, a.Due, a.Note, q
+			if _, err := s.Action(ctx, m.Code, child, actor); err != nil {
+				return false, fmt.Errorf("%s: %w", m.Code, err)
+			}
+			n++
+		}
+		if n == 0 {
+			return false, bad("Nothing in this set is free to lend.")
+		}
+		msg := fmt.Sprintf("lent to %s (%d items)", b, n)
+		if a.Due != "" {
+			msg += ", due " + a.Due
+		}
+		return true, s.log(ctx, "loan", msg, actor, set.Code, "")
+	case "return":
+		if a.LoanID != "" {
+			return false, bad("Return that loan from the item it belongs to.")
+		}
+		in := map[string]bool{}
+		for _, m := range members {
+			in[m.Code] = true
+		}
+		loans, err := s.Loans(ctx)
+		if err != nil {
+			return false, err
+		}
+		n := 0
+		for _, l := range loans {
+			if l.Returned != "" || !in[l.Item] {
+				continue
+			}
+			if _, err := s.Action(ctx, l.Item, ActionInput{Kind: "return", LoanID: l.ID, via: set.Code}, actor); err != nil {
+				return false, fmt.Errorf("%s: %w", l.Item, err)
+			}
+			n++
+		}
+		if n == 0 {
+			return false, bad("Nothing in this set is lent out.")
+		}
+		return true, s.log(ctx, "return", fmt.Sprintf("returned (%d items)", n), actor, set.Code, "")
+	case "delete":
+		if a.Confirm != set.Code {
+			return false, bad("Type the item code to confirm deletion.")
+		}
+		for i := range members { // the items stay; they are just no longer grouped
+			m := &members[i]
+			m.Set = ""
+			if err := s.saveItem(ctx, m); err != nil {
+				return false, fmt.Errorf("%s: %w", m.Code, err)
+			}
+			if err := s.log(ctx, "set", fmt.Sprintf("set %s %s was deleted; the item stays", set.Code, set.Name), actor, m.Code, ""); err != nil {
+				return false, err
+			}
+		}
+		return false, nil
+	}
+	return false, nil
+}
+
+// Bulk applies check, move, status or join (put in a set) to several items; it returns how many changed.
+func (s *Service) Bulk(ctx context.Context, codes []string, action, location, status, set, actor string) (int, error) {
 	n := 0
 	for _, c := range codes {
-		in := ActionInput{Kind: action, Location: location, Status: status}
+		in := ActionInput{Kind: action, Location: location, Status: status, Set: set}
 		if action == "check" {
 			in.Note = "bulk"
 		}
@@ -507,7 +683,7 @@ func (s *Service) Bulk(ctx context.Context, codes []string, action, location, st
 		if err != nil {
 			return n, err
 		}
-		if (action == "move" && it.Location == location) || (action == "status" && it.Status == status) {
+		if (action == "move" && it.Location == location) || (action == "status" && it.Status == status) || (action == "join" && it.Set == set) {
 			continue
 		}
 		if _, err := s.Action(ctx, c, in, actor); err != nil {

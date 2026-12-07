@@ -1,5 +1,5 @@
 import {
-  ArrowLeftRight, Boxes, ClipboardCheck, DatabaseBackup, History, LayoutDashboard, LogOut, MapPin, Menu, Monitor, Moon,
+  ArrowLeftRight, ClipboardCheck, DatabaseBackup, History, LayoutDashboard, LogOut, MapPin, Menu, Monitor, Moon,
   Package, Plus, QrCode, Search, Sun, UserRound,
 } from 'lucide-react'
 import { useTheme } from 'next-themes'
@@ -9,6 +9,8 @@ import { useQueryClient } from '@tanstack/react-query'
 import { cn } from '@/lib/utils'
 import { cognito, session, USES_COGNITO } from '@/lib/api'
 import { toast } from 'sonner'
+import logoIcon from '@/assets/logo-icon-color.png'
+import logoIconWhite from '@/assets/logo-icon-white.png'
 import { useData } from '@/lib/data'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -59,11 +61,10 @@ export function useActor() {
 function Brand() {
   return (
     <div className="flex items-center gap-2.5 px-2">
-      <div className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-        <Boxes className="size-4.5" />
-      </div>
+      <img src={logoIcon} alt="Compassion Global Ministries" className="h-8 w-auto dark:hidden" />
+      <img src={logoIconWhite} alt="Compassion Global Ministries" className="hidden h-8 w-auto dark:block" />
       <div className="leading-tight">
-        <div className="text-sm font-semibold">Inventory</div>
+        <div className="font-heading text-[17px] font-semibold">Inventory</div>
         <div className="text-[11px] text-muted-foreground">Media & sound</div>
       </div>
     </div>

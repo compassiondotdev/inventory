@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { api, type Audit } from '@/lib/api'
-import { TIER_ORDER, isActive, type ItemX } from '@/lib/data'
+import { TIER_ORDER, isCountable, type ItemX } from '@/lib/data'
 import { day } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -26,7 +26,7 @@ export default function CountPage() {
   const rows = useMemo(() => {
     if (!l) return []
     const sub = d.subtree(code)
-    return d.items.filter((i) => sub.has(i.location) && isActive(i))
+    return d.items.filter((i) => sub.has(i.location) && isCountable(i))
       .sort((a, b) => a.path.localeCompare(b.path) || TIER_ORDER[a.tier] - TIER_ORDER[b.tier] || a.name.localeCompare(b.name))
   }, [d, code, l])
   const [lines, setLines] = useState<Record<string, Line>>({})
@@ -154,9 +154,9 @@ export default function CountPage() {
         </div>
       )}
 
-      <div className="sticky bottom-20 z-20 mt-6 flex items-center justify-between gap-3 rounded-2xl bg-[oklch(0.22_0.025_255)] p-2 pl-4 text-white shadow-2xl lg:bottom-4">
+      <div className="sticky bottom-20 z-20 mt-6 flex items-center justify-between gap-3 rounded-2xl bg-night p-2 pl-4 text-white shadow-2xl lg:bottom-4">
         <span className="text-sm">{rows.length - done ? `${rows.length - done} item${rows.length - done === 1 ? '' : 's'} to go` : 'All done'}</span>
-        <Button onClick={save} disabled={busy || !done} className="bg-emerald-500 text-emerald-950 hover:bg-emerald-400">
+        <Button onClick={save} disabled={busy || !done} variant="gold">
           {busy && <Loader2 className="animate-spin" />} Save count
         </Button>
       </div>

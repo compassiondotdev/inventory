@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { api, type Event } from '@/lib/api'
 import { itemHref, locationContext } from '@/lib/browse'
-import { TIER_ORDER, isActive, useAction, type TreeNode } from '@/lib/data'
+import { TIER_ORDER, isActive, isCountable, useAction, type TreeNode } from '@/lib/data'
 import { when } from '@/lib/format'
 
 export default function LocationPage() {
@@ -34,7 +34,7 @@ export default function LocationPage() {
   const here = d.items.filter((i) => i.location === code && isActive(i))
     .sort((a, b) => TIER_ORDER[a.tier] - TIER_ORDER[b.tier] || a.name.localeCompare(b.name))
   const sub = d.subtree(code)
-  const inside = d.items.filter((i) => sub.has(i.location) && isActive(i))
+  const inside = d.items.filter((i) => sub.has(i.location) && isCountable(i))
   const ok = inside.filter((i) => i.check === 'ok').length
   const pct = inside.length ? Math.round((100 * ok) / inside.length) : 0
   const audits = d.audits.filter((a) => a.location === code).slice(0, 6)
@@ -70,7 +70,7 @@ export default function LocationPage() {
       {l.description && <p className="-mt-2 mb-5 max-w-3xl text-sm whitespace-pre-line text-muted-foreground">{l.description}</p>}
 
       <div className="mb-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Stat label="Directly here" value={here.length} />
+        <Stat label="Directly here" value={here.filter((i) => i.tier !== 'set').length} />
         <Stat label="Including inside" value={inside.length} to={`/items?loc=${code}`} />
         <Stat label="Counted recently" value={`${pct}%`} tone={pct >= 90 ? 'ok' : 'warn'} hint={`${ok} of ${inside.length}`}><Bar pct={pct} className="mt-3" /></Stat>
         <Stat label="Last count" value={audits[0] ? when(audits[0].at, d.today) : 'Never'} hint={audits[0]?.actor && `by ${audits[0].actor}`} to={audits[0] ? `/counts/${audits[0].id}` : undefined} />
@@ -81,7 +81,7 @@ export default function LocationPage() {
           {kids.length > 0 && (
             <Panel title="Inside" bodyClass="grid gap-2 sm:grid-cols-2">
               {kids.map((k) => {
-                const n = d.items.filter((i) => d.subtree(k.code).has(i.location) && isActive(i)).length
+                const n = d.items.filter((i) => d.subtree(k.code).has(i.location) && isCountable(i)).length
                 return (
                   <Link key={k.code} to={`/l/${k.code}`} className="flex items-center gap-3 rounded-lg p-2 ring-1 ring-foreground/10 hover:bg-accent/50">
                     {k.photos[0] ? <Thumb photo={k.photos[0]} className="size-9" /> : <div className="flex size-9 items-center justify-center rounded-lg bg-muted"><Box className="size-4 text-muted-foreground" /></div>}

@@ -1,12 +1,14 @@
-import { ArrowUpRight, ChevronLeft, ChevronRight, MapPin } from 'lucide-react'
+import { ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router'
 import { useD } from '@/App'
-import { ConditionBadge, CountedBadge, Facts, Pill, StatusBadge, TierBadge } from '@/components/bits'
+import { ConditionBadge, CountedBadge, Pill, StatusBadge, TierBadge } from '@/components/bits'
+import { ItemFacts } from '@/components/inline-edit'
+import { PartOfSet, SetMembers } from '@/components/sets'
 import { ActionButtons } from '@/components/item-actions'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
-import { euro } from '@/lib/format'
+import { day } from '@/lib/format'
 import { arrowsBusy, itemHref, useNeighbours } from '@/lib/browse'
 
 // Side panel for a quick look from the items table (desktop). ‹ › and the arrow keys step through the table's rows.
@@ -61,18 +63,19 @@ export function ItemPreview({ code, list, onStep, onClose, ctx }: {
                 {it.condition && <ConditionBadge condition={it.condition} />}
                 <CountedBadge item={it} />
                 {it.onLoan > 0 && <Pill tone="info">{it.onLoan} on loan</Pill>}
+                <PartOfSet item={it} />
               </div>
             </SheetHeader>
             <div className="space-y-5 p-4">
               <ActionButtons item={it} compact />
-              <Facts rows={[
-                ['Location', it.location ? <Link to={`/l/${it.location}`} className="inline-flex items-center gap-1 hover:underline"><MapPin className="size-3.5" />{it.path}</Link> : it.path],
-                ['Quantity', it.quantity ?? 'unknown'],
-                ['Serial no.', it.serial && <span className="font-mono">{it.serial}</span>],
-                ['Category', it.category],
-                ['Last counted', it.lastChecked ? `${it.lastChecked} by ${it.checkedBy || '?'}` : 'never'],
-                ['Value', euro(it.estValue ?? it.purchasePrice)],
-                ['Notes', it.notes && <span className="whitespace-pre-line">{it.notes}</span>],
+              {it.tier === 'set' && (
+                <div>
+                  <div className="mb-1 text-sm font-medium">In this set <span className="font-normal text-muted-foreground tabular">{d.members[it.code]?.length || 0}</span></div>
+                  <SetMembers set={it} compact />
+                </div>
+              )}
+              <ItemFacts item={it} fields={it.tier === 'set' ? ['location', 'category', 'notes'] : ['location', 'quantity', 'serial', 'category', 'condition', 'estValue', 'notes']} extra={[
+                ['Last counted', it.lastChecked ? `${day(it.lastChecked)} by ${it.checkedBy || '?'}` : 'never'],
               ]} />
               <Button asChild className="w-full" size="lg">
                 <Link to={itemHref(it.code, ctx)}>Open item page <ArrowUpRight /></Link>

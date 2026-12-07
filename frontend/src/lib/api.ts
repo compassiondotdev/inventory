@@ -21,6 +21,7 @@ export type Item = {
   purchaseDate: string; purchasePrice: number | null; estValue: number | null; supplier: string; notes: string
   legacyId: string; source: string; lastChecked: string; checkedBy: string; createdAt: string; updatedAt: string
   onLoan: number; photos: Photo[] | null; rev: string
+  set: string // code of the set this item belongs to
 }
 
 export type Location = {

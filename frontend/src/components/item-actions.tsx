@@ -18,7 +18,7 @@ export function useItemAction(code: string, after?: (kind: string) => void) {
     (body: Record<string, unknown>) => api('POST', `/api/items/${encodeURIComponent(code)}/action`, body),
     {
       success: (_, b) => ({
-        check: 'Marked as counted today.', move: 'Moved.', status: 'Status updated.', note: 'Note added.', loan: 'Loan recorded.',
+        check: 'Marked as counted today.', move: 'Moved.', join: 'Saved.', status: 'Status updated.', note: 'Note added.', loan: 'Loan recorded.',
         return: 'Return recorded.', delete: `Deleted ${code}.`,
       } as Record<string, string>)[b.kind as string] || 'Saved.',
       onDone: (_, b) => after?.(b.kind as string),
@@ -73,22 +73,25 @@ export function ActionDialog({ item, kind, onClose }: { item: ItemX; kind: Actio
   const field = (label: string, el: ReactNode, hint?: string) => (
     <div className="grid gap-2"><Label>{label}</Label>{el}{hint && <p className="text-xs text-muted-foreground">{hint}</p>}</div>
   )
-  const notAsset = item.tier !== 'asset'
+  const isSet = item.tier === 'set'
+  const notAsset = item.tier !== 'asset' && !isSet
+  const n = d.members[item.code]?.length || 0
+  const all = isSet ? ` This applies to the set and the ${n} item${n === 1 ? '' : 's'} in it.` : ''
 
   return (
     <>
-      <FormDialog open={kind === 'check'} onOpenChange={close} title="Mark as counted today" description={`You're looking at ${item.name} right now.`}
+      <FormDialog open={kind === 'check'} onOpenChange={close} title="Mark as counted today" description={`You're looking at ${item.name} right now.${all}`}
         submit="Mark counted" onSubmit={() => run({ condition: v('condition'), quantity: notAsset && v('quantity') !== '' ? Number(v('quantity')) : null })}>
         {field('Condition', <Pick value={v('condition')} onChange={put('condition')} blank={`Unchanged${item.condition ? ` (${item.condition})` : ''}`} choices={optChoices(d.conditions)} />)}
         {notAsset && field('How many are there?', <Input type="number" min={0} inputMode="numeric" value={v('quantity')} onChange={on('quantity')} placeholder={`Recorded: ${item.quantity ?? 'unknown'}`} />, 'Leave empty to keep the recorded number.')}
       </FormDialog>
 
-      <FormDialog open={kind === 'move'} onOpenChange={close} title="Move" description={`Now in ${item.path}.`} submit="Move"
+      <FormDialog open={kind === 'move'} onOpenChange={close} title="Move" description={`Now in ${item.path}.${all}`} submit="Move"
         onSubmit={() => run({ location: v('location') || item.location })}>
         {field('New location', <Pick value={v('location') || item.location} onChange={put('location')} blank="— no location —" choices={locationChoices(d)} />)}
       </FormDialog>
 
-      <FormDialog open={kind === 'status'} onOpenChange={close} title="Set status" submit="Save"
+      <FormDialog open={kind === 'status'} onOpenChange={close} title="Set status" submit="Save" description={all.trim() || undefined}
         onSubmit={() => run({ status: v('status') || item.status, note: v('note') })}>
         {field('Status', <Pick value={v('status') || item.status} onChange={put('status')} choices={optChoices(d.statuses)} />)}
         {field('Why? (optional)', <Input value={v('note')} onChange={on('note')} placeholder="e.g. crackles when moved" />)}
@@ -99,7 +102,8 @@ export function ActionDialog({ item, kind, onClose }: { item: ItemX; kind: Actio
         <Textarea value={v('note')} onChange={on('note')} required autoFocus rows={4} placeholder="What should the team know?" />
       </FormDialog>
 
-      <FormDialog open={kind === 'loan'} onOpenChange={close} title="Lend out" submit="Record loan"
+      <FormDialog open={kind === 'loan'} onOpenChange={close} title={isSet ? 'Lend out the whole set' : 'Lend out'} submit="Record loan"
+        description={isSet ? `Records a loan for each of the ${n} items, so they can also come back one by one.` : undefined}
         onSubmit={() => run({ borrower: v('borrower'), qty: notAsset ? Number(v('qty')) || 1 : 1, due: v('due'), purpose: v('purpose') })}>
         {field('Lent to', <Input value={v('borrower')} onChange={on('borrower')} required autoFocus placeholder="Name" />)}
         <div className={cn('grid gap-4', notAsset && 'grid-cols-2')}>
@@ -110,7 +114,7 @@ export function ActionDialog({ item, kind, onClose }: { item: ItemX; kind: Actio
       </FormDialog>
 
       <FormDialog open={kind === 'delete'} onOpenChange={close} title={`Delete ${item.code}?`} destructive submit="Delete for good"
-        description="If it's just gone or thrown away, set the status instead so the history stays."
+        description={isSet ? 'Only the set goes; the items in it stay, just no longer grouped.' : "If it's just gone or thrown away, set the status instead so the history stays."}
         onSubmit={() => run({ confirm: v('confirm') })}>
         {field(`Type ${item.code} to confirm`, <Input value={v('confirm')} onChange={on('confirm')} placeholder={item.code} autoFocus />)}
       </FormDialog>

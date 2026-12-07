@@ -4,13 +4,13 @@ import { Link } from 'react-router'
 import { useD } from '@/App'
 import { Bar, PageHeader, Thumb } from '@/components/bits'
 import { Button } from '@/components/ui/button'
-import { isActive, type TreeNode } from '@/lib/data'
+import { isCountable, type TreeNode } from '@/lib/data'
 import { when } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 export default function Locations() {
   const d = useD()
-  const act = d.items.filter(isActive)
+  const act = d.items.filter(isCountable)
   const [closed, setClosed] = useState<Set<string>>(new Set())
   const stats = (code: string) => {
     const sub = d.subtree(code)

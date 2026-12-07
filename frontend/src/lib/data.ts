@@ -27,12 +27,16 @@ export type Data = {
   kids: Record<string, TreeNode[]>
   statusLabel: Record<string, string>
   tierLabel: Record<string, string>
+  /** the items in each set, by set code */
+  members: Record<string, ItemX[]>
   subtree: (code: string) => Set<string>
 }
 
-export const TIER_ORDER: Record<string, number> = { asset: 0, bulk: 1, consumable: 2 }
+export const TIER_ORDER: Record<string, number> = { set: 0, asset: 1, bulk: 2, consumable: 3 }
 export const codeNum = (code: string) => parseInt((code || '').slice(2), 10) || 0
 export const isActive = (i: Item) => i.status !== 'retired'
+/** A real thing to count or value: a set is only a group of other items, so it is left out of totals. */
+export const isCountable = (i: Item) => isActive(i) && i.tier !== 'set'
 export const NO_LOCATION = '— no location —'
 
 export function buildTree(locs: Location[]): TreeNode[] {
@@ -70,6 +74,10 @@ function index(b: Bootstrap): Data {
     path: locBy[i.location]?.path || NO_LOCATION,
     check: !i.lastChecked ? 'never' : i.lastChecked < staleBefore ? 'stale' : 'ok',
   }))
+  const members: Record<string, ItemX[]> = {}
+  for (const i of items) if (i.set) (members[i.set] ||= []).push(i)
+  for (const list of Object.values(members)) list.sort((a, b) => TIER_ORDER[a.tier] - TIER_ORDER[b.tier] || codeNum(a.code) - codeNum(b.code))
+  for (const i of items) if (i.tier === 'set') i.onLoan = (members[i.code] || []).filter((m) => m.onLoan > 0).length // members lent out
   const subCache: Record<string, Set<string>> = {}
   const subtree = (code: string) => {
     if (subCache[code]) return subCache[code]
@@ -79,7 +87,7 @@ function index(b: Bootstrap): Data {
     return (subCache[code] = out)
   }
   return {
-    items, locations, tree, locBy, kids, subtree, staleBefore,
+    items, locations, tree, locBy, kids, subtree, staleBefore, members,
     loans: b.loans || [], audits: b.audits || [], events: b.events || [],
     lastBackup: b.lastBackup, today: b.today, staleDays: b.staleDays,
     tiers: b.tiers, statuses: b.statuses, conditions: b.conditions, categories: b.categories,

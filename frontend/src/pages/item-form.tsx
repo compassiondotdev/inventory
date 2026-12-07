@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { Box, Layers, Loader2, Package2 } from 'lucide-react'
+import { Box, Boxes, Layers, Loader2, Package2 } from 'lucide-react'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
@@ -19,6 +19,7 @@ const TIER_INFO: Record<string, { icon: typeof Box; hint: string }> = {
   asset: { icon: Box, hint: 'One specific thing with its own label: mic, mixer, DI box.' },
   bulk: { icon: Layers, hint: 'Interchangeable things you count: XLR cables, clips.' },
   consumable: { icon: Package2, hint: 'Present or not: screws, cable ties.' },
+  set: { icon: Boxes, hint: 'Separate items that belong together, like a speaker pair. Add the items after saving.' },
 }
 
 type F = Record<string, string>
@@ -61,6 +62,7 @@ function ItemForm({ reload }: { reload: () => void }) {
   const set = (k: string) => (v: string) => setF((o) => ({ ...o, [k]: v }))
   const on = (k: string) => (e: { target: { value: string } }) => set(k)(e.target.value)
   const asset = f.tier === 'asset'
+  const isSet = f.tier === 'set'
 
   const save = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -104,12 +106,12 @@ function ItemForm({ reload }: { reload: () => void }) {
       <PageHeader
         crumbs={isNew ? [{ to: '/items', label: 'Items' }] : [{ to: '/items', label: 'Items' }, { to: `/i/${code}`, label: code! }]}
         title={isNew ? 'New item' : `Edit ${existing!.name}`}
-        subtitle={isNew ? (like ? `Copied from ${like.code} ${like.name}. The new code is given when you save.` : 'The code (A-, B- or C-number) is given when you save.') : undefined}
+        subtitle={isNew ? (like ? `Copied from ${like.code} ${like.name}. The new code is given when you save.` : 'The code (A-, B-, C- or S-number) is given when you save.') : undefined}
       />
 
       <div className="space-y-5">
         <Panel title="Type">
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {d.tiers.map((t) => {
               const I = TIER_INFO[t.key]?.icon || Box
               const sel = f.tier === t.key
@@ -149,7 +151,7 @@ function ItemForm({ reload }: { reload: () => void }) {
         <Panel title="Where and how it is">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Location"><Pick value={f.location} onChange={set('location')} blank="— no location —" choices={locationChoices(d)} /></Field>
-            {!asset && <Field label="Quantity" hint="Leave empty if unknown."><Input type="number" min={0} inputMode="numeric" value={f.quantity} onChange={on('quantity')} /></Field>}
+            {!asset && !isSet && <Field label="Quantity" hint="Leave empty if unknown."><Input type="number" min={0} inputMode="numeric" value={f.quantity} onChange={on('quantity')} /></Field>}
             <Field label="Condition"><Pick value={f.condition} onChange={set('condition')} blank="–" choices={optChoices(d.conditions)} /></Field>
             <Field label="Status"><Pick value={f.status} onChange={set('status')} choices={optChoices(d.statuses)} /></Field>
           </div>

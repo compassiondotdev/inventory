@@ -1,8 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, Boxes, Loader2 } from 'lucide-react'
+import { AlertTriangle, Loader2 } from 'lucide-react'
 import { createContext, useContext, useState, useSyncExternalStore, type ComponentProps, type FormEvent, type ReactNode } from 'react'
 import { Navigate, Route, Routes, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
+import logoColor from '@/assets/logo-horizontal-color.png'
+import logoWhite from '@/assets/logo-horizontal-white.png'
 import { Shell } from '@/components/shell'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -103,23 +105,20 @@ function Scan() {
 function Login() {
   return (
     <div className="grid min-h-svh lg:grid-cols-[1.1fr_1fr]">
-      <div className="relative hidden overflow-hidden bg-[oklch(0.2_0.02_255)] p-12 text-white lg:flex lg:flex-col">
-        <div className="flex items-center gap-2.5">
-          <div className="flex size-9 items-center justify-center rounded-lg bg-white/10"><Boxes className="size-5" /></div>
-          <span className="font-semibold">Inventory</span>
-        </div>
+      <div className="relative hidden overflow-hidden bg-night p-12 text-white lg:flex lg:flex-col">
+        <img src={logoWhite} alt="Compassion Global Ministries" className="h-14 w-auto self-start" />
         <div className="mt-auto max-w-md">
-          <div className="mb-4 text-xs font-medium tracking-[0.2em] text-emerald-300 uppercase">Media & sound team</div>
-          <h1 className="text-5xl leading-[1.05] font-semibold tracking-tight">Every mic, cable and case, accounted for.</h1>
-          <p className="mt-5 text-white/60">Count rooms, lend gear out, print labels, and keep a nightly Excel copy of everything.</p>
+          <div className="mb-4 text-[13px] font-semibold tracking-[0.2em] text-gold uppercase">Inventory · Media & sound</div>
+          <h1 className="text-5xl leading-[1.1]">Every mic, cable and case, accounted for.</h1>
+          <p className="mt-5 text-lg font-light text-white/70">Count rooms, lend gear out, print labels, and keep a nightly Excel copy of everything.</p>
         </div>
-        <div aria-hidden className="pointer-events-none absolute -right-32 -bottom-32 size-[28rem] rounded-full bg-emerald-400/10 blur-3xl" />
+        <div aria-hidden className="pointer-events-none absolute -right-32 -bottom-32 size-[28rem] rounded-full bg-purple/30 blur-3xl" />
       </div>
       <div className="flex items-center justify-center bg-background p-6">
         <div className="w-full max-w-sm">
-          <div className="mb-8 flex items-center gap-2.5 lg:hidden">
-            <div className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground"><Boxes className="size-5" /></div>
-            <span className="font-semibold">Inventory</span>
+          <div className="mb-8 lg:hidden">
+            <img src={logoColor} alt="Compassion Global Ministries" className="h-11 w-auto dark:hidden" />
+            <img src={logoWhite} alt="Compassion Global Ministries" className="hidden h-11 w-auto dark:block" />
           </div>
           {USES_COGNITO ? <AccountLogin /> : <DevLogin />}
         </div>
@@ -183,7 +182,7 @@ function AccountLogin() {
   if (mode === 'new-password') {
     return (
       <form onSubmit={run(async () => finish(await (await cognito()).setNewPassword(password)))}>
-        <h2 className="text-2xl font-semibold tracking-tight">Choose your password</h2>
+        <h2 className="font-heading text-3xl">Choose your password</h2>
         <p className="mt-1 text-sm text-muted-foreground">Welcome! Replace the temporary password from your invitation.</p>
         <div className="mt-8 space-y-5">
           <input type="email" name="email" value={email} autoComplete="username" readOnly hidden />
@@ -197,7 +196,7 @@ function AccountLogin() {
   if (mode === 'forgot') {
     return (
       <form onSubmit={run(async () => { await (await cognito()).sendResetCode(email); setMode('reset') })}>
-        <h2 className="text-2xl font-semibold tracking-tight">Reset your password</h2>
+        <h2 className="font-heading text-3xl">Reset your password</h2>
         <p className="mt-1 text-sm text-muted-foreground">We will email you a code.</p>
         <div className="mt-8 space-y-5">
           <Field id="email" label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" autoFocus />
@@ -215,7 +214,7 @@ function AccountLogin() {
         await c.resetWithCode(email, code, password)
         await finish(await c.login(email, password))
       })}>
-        <h2 className="text-2xl font-semibold tracking-tight">Check your email</h2>
+        <h2 className="font-heading text-3xl">Check your email</h2>
         <p className="mt-1 text-sm text-muted-foreground">If <span className="font-medium text-foreground">{email}</span> has an account, a code is on its way.</p>
         <div className="mt-8 space-y-5">
           <Field id="code" label="Code" value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" autoFocus />
@@ -230,7 +229,7 @@ function AccountLogin() {
 
   return (
     <form onSubmit={run(async () => finish(await (await cognito()).login(email, password)))}>
-      <h2 className="text-2xl font-semibold tracking-tight">Sign in</h2>
+      <h2 className="font-heading text-3xl">Sign in</h2>
       <p className="mt-1 text-sm text-muted-foreground">With the account from your invitation email.</p>
       <div className="mt-8 space-y-5">
         <Field id="email" label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" />
@@ -256,7 +255,7 @@ function DevLogin() {
       qc.clear()
       session.setToken(r.token)
     })}>
-      <h2 className="text-2xl font-semibold tracking-tight">Sign in</h2>
+      <h2 className="font-heading text-3xl">Sign in</h2>
       <p className="mt-1 text-sm text-muted-foreground">Use the team password.</p>
       <div className="mt-8 space-y-5">
         <Field id="actor" label="Your name" value={actor} onChange={(e) => setActor(e.target.value)} autoComplete="name" hint="Shown next to every change you make." />

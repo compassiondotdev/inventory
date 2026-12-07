@@ -5,7 +5,7 @@ import { Bar, DotLabel, Panel, PageHeader, Stat, StatusBadge, Thumb, type Tone }
 import { Timeline } from '@/components/timeline'
 import { Button } from '@/components/ui/button'
 import { useActor } from '@/components/shell'
-import { isActive, isOverdue } from '@/lib/data'
+import { isCountable, isOverdue } from '@/lib/data'
 import { greeting, plural, when } from '@/lib/format'
 
 export function Ring({ pct, size = 112, stroke = 10, className }: { pct: number; size?: number; stroke?: number; className?: string }) {
@@ -26,20 +26,20 @@ export function Ring({ pct, size = 112, stroke = 10, className }: { pct: number;
 export default function Dashboard() {
   const d = useD()
   const actor = useActor()
-  const act = d.items.filter(isActive)
+  const act = d.items.filter(isCountable)
   const by = (f: (i: (typeof act)[number]) => boolean) => act.filter(f).length
   const total = act.length
   const never = by((i) => i.check === 'never')
   const stale = by((i) => i.check === 'stale')
   const counted = total - never - stale
   const progress = total ? Math.round((100 * counted) / total) : 0
-  const st = (s: string) => d.items.filter((i) => i.status === s).length
+  const st = (s: string) => d.items.filter((i) => i.status === s && i.tier !== 'set').length
   const open = d.loans.filter((l) => !l.returned)
   const overdue = open.filter((l) => isOverdue(l, d.today))
   const value = act.reduce((a, i) => a + (i.estValue ?? i.purchasePrice ?? 0) * (i.quantity ?? 1), 0)
 
   const attention = d.items
-    .filter((i) => ['missing', 'needs_repair', 'in_repair', 'to_discard'].includes(i.status))
+    .filter((i) => i.tier !== 'set' && ['missing', 'needs_repair', 'in_repair', 'to_discard'].includes(i.status))
     .sort((a, b) => ['missing', 'needs_repair', 'to_discard', 'in_repair'].indexOf(a.status) - ['missing', 'needs_repair', 'to_discard', 'in_repair'].indexOf(b.status))
 
   const locRows = d.tree.filter((t) => t.depth <= 1).map((t) => {
@@ -71,9 +71,9 @@ export default function Dashboard() {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* count progress: the one number the team works towards */}
-        <div className="relative overflow-hidden rounded-xl bg-[oklch(0.22_0.025_255)] p-5 text-white shadow-sm lg:col-span-5 dark:bg-[oklch(0.24_0.02_255)] dark:ring-1 dark:ring-white/10">
+        <div className="relative overflow-hidden rounded-xl bg-night p-5 text-white shadow-sm lg:col-span-5 dark:bg-plum dark:ring-1 dark:ring-white/10">
           <div className="flex items-center gap-2 text-xs font-medium text-white/70">
-            <span className="size-1.5 rounded-full bg-emerald-400" /> Count progress
+            <span className="size-1.5 rounded-full bg-gold" /> Count progress
           </div>
           <div className="mt-3 flex items-center gap-5">
             <div className="relative shrink-0">
@@ -87,11 +87,11 @@ export default function Dashboard() {
           </div>
           <div className="mt-5 flex items-center justify-between gap-3 rounded-lg bg-white/[0.07] px-3 py-2.5">
             <div className="text-sm text-white/80">{never + stale ? `${never + stale} items still to check` : 'Everything is up to date'}</div>
-            <Button size="sm" className="bg-emerald-500 text-emerald-950 hover:bg-emerald-400" asChild>
+            <Button size="sm" variant="gold" asChild>
               <Link to="/items?checked=stale">See them <ArrowRight /></Link>
             </Button>
           </div>
-          <div aria-hidden className="pointer-events-none absolute -top-24 -right-24 size-64 rounded-full bg-emerald-400/10 blur-3xl" />
+          <div aria-hidden className="pointer-events-none absolute -top-24 -right-24 size-64 rounded-full bg-gold/15 blur-3xl" />
         </div>
 
         <div className="grid grid-cols-2 gap-4 lg:col-span-7">

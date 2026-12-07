@@ -288,6 +288,7 @@ func (s *Server) bulk(_ http.ResponseWriter, r *http.Request) (any, error) {
 		Action   string   `json:"action"`
 		Location string   `json:"location"`
 		Status   string   `json:"status"`
+		Set      string   `json:"set"`
 	}
 	if err := decode(r, &in); err != nil {
 		return nil, err
@@ -295,7 +296,7 @@ func (s *Server) bulk(_ http.ResponseWriter, r *http.Request) (any, error) {
 	if len(in.Codes) == 0 {
 		return nil, inv.UserError{Msg: "Select at least one item first."}
 	}
-	n, err := s.S.Bulk(r.Context(), in.Codes, in.Action, in.Location, in.Status, actor(r))
+	n, err := s.S.Bulk(r.Context(), in.Codes, in.Action, in.Location, in.Status, in.Set, actor(r))
 	return map[string]int{"changed": n}, err
 }
 

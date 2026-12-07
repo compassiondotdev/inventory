@@ -60,7 +60,7 @@ func (s *Service) Snapshot(ctx context.Context) (*Snapshot, error) {
 }
 
 func sortItems(items []Item) {
-	order := map[string]int{"asset": 0, "bulk": 1, "consumable": 2}
+	order := map[string]int{"set": 0, "asset": 1, "bulk": 2, "consumable": 3}
 	num := func(code string) int { n, _ := strconv.Atoi(strings.TrimLeft(code[min(2, len(code)):], "0")); return n }
 	sort.Slice(items, func(i, j int) bool {
 		a, b := items[i], items[j]
@@ -165,6 +165,16 @@ var itemColumns = []column{
 	{head: "Code", width: 9, get: func(it *Item, _ map[string]string) any { return it.Code }},
 	{head: "Tier", width: 11, get: func(it *Item, _ map[string]string) any { return label(Tiers, it.Tier) }},
 	strCol("Name", 38, func(it *Item) *string { return &it.Name }),
+	{head: "Set", width: 9,
+		get: func(it *Item, _ map[string]string) any { return strOrNil(it.Set) },
+		set: func(it *Item, v string, _ *restoreCtx) error {
+			v = strings.ToUpper(v)
+			if v != "" && (!strings.HasPrefix(v, codePrefix["set"]+"-") || it.Tier == "set") {
+				return fmt.Errorf("Set must be the code of a set, like S-001")
+			}
+			it.Set = v
+			return nil
+		}},
 	strCol("Category", 18, func(it *Item) *string { return &it.Category }),
 	strCol("Brand", 16, func(it *Item) *string { return &it.Brand }),
 	strCol("Model", 18, func(it *Item) *string { return &it.Model }),
@@ -297,7 +307,8 @@ func (s *Service) Workbook(snap *Snapshot, photoLink func(key string) string, no
 		note,
 		"- When the app is back, open Backups in the app and use \"Load edits from Excel\" with this file.",
 		"",
-		"Tiers: Asset = one row per physical item; Bulk stock = counted by type; Consumable = present or not.",
+		"Tiers: Asset = one row per physical item; Bulk stock = counted by type; Consumable = present or not;",
+		"Set = separate items that belong together. Its members show the set's code in the Set column.",
 		"Statuses: " + strings.Join(labels(Statuses), ", "),
 		"Conditions: " + strings.Join(Conditions, ", "),
 	}

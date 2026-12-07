@@ -1,4 +1,4 @@
-import { CheckCheck, ChevronRight, LayoutGrid, List, MapPin, Package, Plus, QrCode, Rows3, Search, X } from 'lucide-react'
+import { Boxes, CheckCheck, ChevronDown, ChevronRight, LayoutGrid, List, MapPin, Package, Plus, QrCode, Rows3, Search, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useD } from '@/App'
@@ -6,6 +6,7 @@ import {
   Code, ConditionBadge, Empty, PageHeader, Pick, StatusBadge, Thumb, TierBadge, locationChoices, optChoices, type Choice,
 } from '@/components/bits'
 import { ItemPreview } from '@/components/item-preview'
+import { GroupDialog } from '@/components/sets'
 import { itemHref, itemsContext } from '@/lib/browse'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -31,7 +32,12 @@ export default function Items() {
   const [q, setQ] = useSearchParams()
   const nav = useNavigate()
   const view = q.get('view') || 'table'
-  const rows = useMemo(() => filterItems(d, q), [d, q])
+  const all = useMemo(() => filterItems(d, q), [d, q])
+  // a set shows as one row with its members folded under it: a member that matches brings up its set's row instead
+  const rows = useMemo(() => {
+    const seen = new Set<string>()
+    return all.map((i) => (i.set && d.itemBy[i.set]) || i).filter((i) => !seen.has(i.code) && !!seen.add(i.code))
+  }, [all, d])
   const [sel, setSel] = useState<Set<string>>(new Set())
   const [preview, setPreview] = useState<string | null>(null)
   const [text, setText] = useState(q.get('q') || '')
@@ -161,6 +167,8 @@ function ItemTable({ d, rows, sel, toggle, toggleAll, open, ctx, active, hideLoc
 }) {
   const all = rows.every((r) => sel.has(r.code))
   const some = rows.some((r) => sel.has(r.code))
+  const [unfolded, setUnfolded] = useState<Set<string>>(new Set())
+  const fold = (code: string) => setUnfolded((s) => { const n = new Set(s); if (n.has(code)) n.delete(code); else n.add(code); return n })
   return (
     <>
       {/* desktop / tablet table */}
@@ -180,20 +188,31 @@ function ItemTable({ d, rows, sel, toggle, toggleAll, open, ctx, active, hideLoc
             </tr>
           </thead>
           <tbody className="divide-y">
-            {rows.map((i) => (
-              <tr key={i.code} onClick={() => open(i)} data-active={active === i.code || undefined}
+            {rows.flatMap((r) => [r, ...(r.tier === 'set' && unfolded.has(r.code) ? (d.members[r.code] || []).map((m) => ({ ...m, child: true })) : [])]).map((i: ItemX & { child?: boolean }) => (
+              <tr key={(i.child ? 'm-' : '') + i.code} onClick={() => open(i)} data-active={active === i.code || undefined}
                 ref={active === i.code ? (el) => { el?.scrollIntoView({ block: 'nearest' }) } : undefined}
-                className={cn('group cursor-pointer scroll-my-24 hover:bg-accent/50', sel.has(i.code) && 'bg-brand/[0.06]', active === i.code && 'bg-accent shadow-[inset_3px_0_0_var(--color-brand)]')}>
+                className={cn('group cursor-pointer scroll-my-24 hover:bg-accent/50', i.child && 'bg-muted/30', sel.has(i.code) && 'bg-brand/[0.06]', active === i.code && 'bg-accent shadow-[inset_3px_0_0_var(--color-brand)]')}>
                 <td className="py-2 pl-4" onClick={(e) => e.stopPropagation()}>
-                  <Checkbox checked={sel.has(i.code)} onCheckedChange={(v) => toggle(i.code, !!v)} aria-label={`Select ${i.code}`} />
+                  {!i.child && <Checkbox checked={sel.has(i.code)} onCheckedChange={(v) => toggle(i.code, !!v)} aria-label={`Select ${i.code}`} />}
                 </td>
-                <td className="py-2 pr-3">
-                  <div className="flex items-center gap-3">
-                    <Thumb photo={i.photos[0]} />
+                <td className={cn('py-2 pr-3', i.child && 'pl-9')}>
+                  <div className={cn('flex items-center gap-3', i.child && 'border-l-2 border-brand/25 pl-3')}>
+                    {i.tier === 'set' ? (
+                      <button type="button" onClick={(e) => { e.stopPropagation(); fold(i.code) }} aria-expanded={unfolded.has(i.code)}
+                        aria-label={`${unfolded.has(i.code) ? 'Hide' : 'Show'} the items in ${i.name}`}
+                        className="relative grid size-10 shrink-0 place-items-center rounded-md bg-brand/10 text-brand hover:bg-brand/15">
+                        {i.photos[0] ? <Thumb photo={i.photos[0]} /> : <Boxes className="size-5" />}
+                        <ChevronDown className={cn('absolute -right-1.5 -bottom-1.5 size-4 rounded-full bg-card p-0.5 text-foreground shadow ring-1 ring-foreground/10 transition-transform', !unfolded.has(i.code) && '-rotate-90')} />
+                      </button>
+                    ) : <Thumb photo={i.photos[0]} className={i.child ? 'size-8' : undefined} />}
                     <div className="min-w-0">
-                      <Link to={itemHref(i.code, ctx)} onClick={(e) => e.stopPropagation()} className="block truncate font-medium hover:underline">{i.name}</Link>
+                      <Link to={itemHref(i.code, ctx)} onClick={(e) => e.stopPropagation()} className="block truncate font-medium hover:underline">
+                        {i.name}{i.tier === 'set' && <span className="ml-1.5 font-normal text-muted-foreground tabular">×{d.members[i.code]?.length || 0}</span>}
+                      </Link>
                       <div className="truncate text-xs text-muted-foreground">
-                        {[[i.brand, i.model].filter(Boolean).join(' '), i.serial && `SN ${i.serial}`].filter(Boolean).join(' · ') || i.category || ' '}
+                        {i.set && !i.child && <span className="text-brand">In set {i.set} · </span>}
+                        {i.tier === 'set' ? (d.members[i.code] || []).map((m) => m.code).join(', ') || 'No items yet'
+                          : [[i.brand, i.model].filter(Boolean).join(' '), i.serial && `SN ${i.serial}`].filter(Boolean).join(' · ') || i.category || ' '}
                       </div>
                     </div>
                   </div>
@@ -201,7 +220,7 @@ function ItemTable({ d, rows, sel, toggle, toggleAll, open, ctx, active, hideLoc
                 <td className="px-3 py-2"><Code className="text-foreground">{i.code}</Code><div><TierBadge d={d} tier={i.tier} /></div></td>
                 {!hideLocation && <td className="hidden max-w-56 truncate px-3 py-2 text-muted-foreground xl:table-cell">{i.path}</td>}
                 <td className="px-3 py-2 text-right tabular">
-                  {i.quantity ?? <span className="text-muted-foreground">?</span>}
+                  {i.tier === 'set' ? <span className="text-muted-foreground">×{d.members[i.code]?.length || 0}</span> : i.quantity ?? <span className="text-muted-foreground">?</span>}
                   {i.onLoan > 0 && <div className="text-[11px] text-violet-600 dark:text-violet-400">{i.onLoan} out</div>}
                 </td>
                 <td className="hidden px-3 py-2 lg:table-cell"><ConditionBadge condition={i.condition} /></td>
@@ -229,7 +248,10 @@ function ItemTable({ d, rows, sel, toggle, toggleAll, open, ctx, active, hideLoc
                 <div className="truncate text-xs text-muted-foreground"><span className="font-mono">{i.code}</span> · {i.path}</div>
                 <div className="mt-1 flex items-center gap-2"><StatusBadge d={d} status={i.status} />{i.check !== 'ok' && <span className="text-xs text-amber-600">· not counted</span>}</div>
               </div>
-              <div className="text-right text-sm tabular">{i.quantity ?? '?'}<div className="text-[10px] text-muted-foreground">qty</div></div>
+              <div className="text-right text-sm tabular">
+                {i.tier === 'set' ? `×${d.members[i.code]?.length || 0}` : i.quantity ?? '?'}
+                <div className="text-[10px] text-muted-foreground">{i.tier === 'set' ? 'set' : 'qty'}</div>
+              </div>
             </Link>
           </li>
         ))}
@@ -253,7 +275,7 @@ function Gallery({ d, rows, ctx }: { d: Data; rows: ItemX[]; ctx: string }) {
             <div className="truncate text-xs text-muted-foreground">{i.path}</div>
             <div className="mt-2 flex items-center justify-between gap-2">
               <StatusBadge d={d} status={i.status} />
-              <span className="text-xs text-muted-foreground tabular">qty {i.quantity ?? '?'}</span>
+              <span className="text-xs text-muted-foreground tabular">{i.tier === 'set' ? `set of ${d.members[i.code]?.length || 0}` : `qty ${i.quantity ?? '?'}`}</span>
             </div>
           </div>
         </Link>
@@ -269,10 +291,12 @@ function BulkBar({ codes, clear }: { codes: string[]; clear: () => void }) {
     (b: { action: string; location?: string; status?: string }) => api<{ changed: number }>('POST', '/api/bulk', { codes, ...b }),
     { success: (r) => `Updated ${r.changed} item${r.changed === 1 ? '' : 's'}.`, onDone: clear },
   )
+  const [grouping, setGrouping] = useState(false)
+  const groupable = codes.filter((c) => d.itemBy[c]?.tier !== 'set')
   if (!codes.length) return null
   return (
     <div className="fixed inset-x-0 bottom-20 z-40 flex justify-center px-3 lg:bottom-6 lg:pl-60 noprint">
-      <div className="flex max-w-full items-center gap-1.5 overflow-x-auto rounded-2xl bg-[oklch(0.22_0.025_255)] p-1.5 pl-4 text-white shadow-2xl ring-1 ring-white/10">
+      <div className="flex max-w-full items-center gap-1.5 overflow-x-auto rounded-2xl bg-night p-1.5 pl-4 text-white shadow-2xl ring-1 ring-white/10">
         <span className="shrink-0 text-sm font-medium tabular">{codes.length} selected</span>
         <span className="mx-1 h-5 w-px shrink-0 bg-white/15" />
         <Button size="sm" variant="ghost" className="shrink-0 text-white hover:bg-white/10 hover:text-white" disabled={bulk.isPending} onClick={() => bulk.mutate({ action: 'check' })}>
@@ -284,11 +308,17 @@ function BulkBar({ codes, clear }: { codes: string[]; clear: () => void }) {
         <div className="shrink-0 [&_button]:border-white/15 [&_button]:bg-white/5 [&_button]:text-white [&_svg]:text-white/70">
           <Pick size="sm" className="w-auto" value="" blank="Set status…" choices={optChoices(d.statuses)} onChange={(v) => v && bulk.mutate({ action: 'status', status: v })} />
         </div>
+        {groupable.length >= 1 && (
+          <Button size="sm" variant="ghost" className="shrink-0 text-white hover:bg-white/10 hover:text-white" onClick={() => setGrouping(true)}>
+            <Boxes /> Group as set
+          </Button>
+        )}
         <Button size="sm" variant="ghost" className="shrink-0 text-white hover:bg-white/10 hover:text-white" onClick={() => nav(`/labels?codes=${codes.join(',')}`)}>
           <QrCode /> Labels
         </Button>
         <Button size="icon-sm" variant="ghost" className="shrink-0 text-white/70 hover:bg-white/10 hover:text-white" onClick={clear} aria-label="Clear selection"><X /></Button>
       </div>
+      <GroupDialog codes={groupable} open={grouping} onOpenChange={setGrouping} onDone={clear} />
     </div>
   )
 }

@@ -8,7 +8,7 @@ package inv
 //	LOAN   / 20261204T101500-ab12  loans, oldest first
 //	AUDIT  / 20261204T101500-ab12  counts of a location, lines embedded
 //	EVENT  / 2026-12-04T10:15:00#ab12   history; gsi1pk = EV#<item or location code>, gsi1sk = time
-//	META   / counter#A, counter#B, counter#C, counter#L, backup
+//	META   / counter#A, counter#B, counter#C, counter#S, counter#L, backup
 const (
 	pkItem  = "ITEM"
 	pkLoc   = "LOC"
@@ -28,6 +28,7 @@ var (
 		{"asset", "Asset"},           // one record per physical thing: own code, label, serial
 		{"bulk", "Bulk stock"},       // one record per type: cables, clips, stands
 		{"consumable", "Consumable"}, // present / not present: screws, ties
+		{"set", "Set"},               // separate items that belong together (a speaker pair): counted, moved and lent as one
 	}
 	Conditions = []string{"New", "Good", "Fair", "Poor", "Broken"}
 	Statuses   = []Opt{
@@ -39,7 +40,7 @@ var (
 		"Cables", "Power", "Stands & mounts", "Instruments", "Video", "Cases & bags",
 		"Hardware & consumables", "Accessories",
 	}
-	codePrefix = map[string]string{"asset": "A", "bulk": "B", "consumable": "C"}
+	codePrefix = map[string]string{"asset": "A", "bulk": "B", "consumable": "C", "set": "S"}
 )
 
 func label(opts []Opt, key string) string {
@@ -97,6 +98,7 @@ type Item struct {
 	CreatedAt     string   `dynamodbav:"createdAt" json:"createdAt"`
 	UpdatedAt     string   `dynamodbav:"updatedAt" json:"updatedAt"`
 	OnLoan        int      `dynamodbav:"onLoan,omitempty" json:"onLoan"` // quantity currently lent out
+	Set           string   `dynamodbav:"set,omitempty" json:"set"`       // code of the set this item belongs to
 	Photos        []Photo  `dynamodbav:"photos,omitempty" json:"photos"`
 	Rev           string   `dynamodbav:"rev" json:"rev"` // changes on every save; guards against overwriting someone else's edit
 }
@@ -133,7 +135,7 @@ type LocationInput struct {
 
 // ActionInput covers the quick actions on an item page.
 type ActionInput struct {
-	Kind      string `json:"kind"` // check | move | status | note | loan | return | delete
+	Kind      string `json:"kind"` // check | move | status | note | loan | return | delete | join
 	Condition string `json:"condition"`
 	Quantity  *int   `json:"quantity"`
 	Location  string `json:"location"`
@@ -145,6 +147,9 @@ type ActionInput struct {
 	Qty       int    `json:"qty"`
 	LoanID    string `json:"loanId"`
 	Confirm   string `json:"confirm"`
+	Set       string `json:"set"` // join: the set to join; "" leaves the current set
+
+	via string // set by a set's action on its members, for the history
 }
 
 type CountLine struct {
