@@ -1,0 +1,7 @@
+# Netlify: builds the React frontend (frontend/) into web/ and serves it.
+# The API address comes from web/config.js, which scripts/deploy.sh writes. When Netlify builds from git instead,
+# set VITE_INVENTORY_API (the ApiUrl output of the stack) in the site's environment variables.
+[build]
+  base = "."
+  command = "cd frontend && npm ci && npm run build"
+  publish = "web"

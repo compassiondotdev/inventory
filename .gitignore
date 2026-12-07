@@ -1,0 +1,7 @@
+.dev/
+build/
+frontend/node_modules/
+web/
+infra/node_modules/
+infra/cdk.out/
+infra/outputs.json

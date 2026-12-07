@@ -1,0 +1,102 @@
+# Checks every push and pull request; deploys with AWS CDK.
+#   push to main        -> staging
+#   published release   -> production
+#   "Run workflow"      -> staging or production (from main)
+# AWS access: GitHub's OIDC token is exchanged for the deploy role (no stored keys). Only jobs in the
+# repo's "staging" and "production" environments may take that role, and those environments only
+# accept main (and v* tags for production).
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Where to deploy
+        type: choice
+        options: [staging, production]
+        default: staging
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            infra/package-lock.json
+      - name: Go tests
+        run: |
+          go vet ./cmd/... ./internal/...
+          go test ./cmd/... ./internal/...
+      - name: Frontend type check and build
+        working-directory: frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+      - name: CDK type check and synth
+        working-directory: infra
+        run: |
+          npm ci --no-audit --no-fund
+          npm run check
+          npx cdk synth --strict --quiet
+
+  deploy:
+    needs: check
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ github.event_name == 'push' && 'staging' || github.event_name == 'release' && 'production' || inputs.environment }}
+      url: ${{ steps.deploy.outputs.url }}
+    concurrency:
+      group: deploy-${{ github.event_name == 'push' && 'staging' || github.event_name == 'release' && 'production' || inputs.environment }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write # for the OIDC token that AWS exchanges for the deploy role
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            infra/package-lock.json
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: github-${{ github.run_id }}
+      - name: cdk deploy ${{ vars.STACK_NAME }}
+        id: deploy
+        working-directory: infra
+        run: |
+          npm ci --no-audit --no-fund
+          npx cdk deploy "$STACK" --require-approval never --outputs-file outputs.json
+          url=$(jq -r --arg s "$STACK" '.[$s].FrontendUrl' outputs.json)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          {
+            echo "### $STACK deployed"
+            echo
+            jq -r --arg s "$STACK" '.[$s] | to_entries[] | "- **\(.key)**: \(.value)"' outputs.json
+          } >> "$GITHUB_STEP_SUMMARY"
+        env:
+          STACK: ${{ vars.STACK_NAME }}
