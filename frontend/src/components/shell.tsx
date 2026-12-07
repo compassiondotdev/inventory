@@ -21,7 +21,7 @@ import {
 } from '@/components/ui/command'
 import { Thumb } from './bits'
 
-type NavItem = { to: string; label: string; icon: typeof Package; match?: RegExp }
+type NavItem = { to: string; label: string; icon: typeof Package; match?: RegExp; badge?: string }
 const NAV: { group: string; items: NavItem[] }[] = [
   { group: '', items: [{ to: '/', label: 'Dashboard', icon: LayoutDashboard, match: /^\/$/ }] },
   {
@@ -36,7 +36,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
     items: [
       { to: '/counts', label: 'Counts', icon: ClipboardCheck, match: /^\/(counts|l\/[^/]+\/count)/ },
       { to: '/loans', label: 'Loans', icon: ArrowLeftRight },
-      { to: '/labels', label: 'Labels', icon: QrCode },
+      { to: '/labels', label: 'Labels', icon: QrCode, badge: 'Experimental' },
     ],
   },
   {
@@ -90,6 +90,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
             >
               <n.icon className="size-4" />
               {n.label}
+              {n.badge && <span className="ml-auto rounded-full bg-gold/15 px-1.5 py-px text-[10px] font-medium text-gold-deep dark:text-gold">{n.badge}</span>}
             </NavLink>
           ))}
         </div>

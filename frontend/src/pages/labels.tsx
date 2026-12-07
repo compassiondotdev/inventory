@@ -39,8 +39,8 @@ export default function Labels() {
   return (
     <>
       <PageHeader
-        title="Labels"
-        subtitle={<>{labels.nItems} item label{labels.nItems === 1 ? '' : 's'}{labels.nLocs ? `, ${labels.nLocs} location label${labels.nLocs === 1 ? '' : 's'}` : ''}. Sized for 62×29 mm label rolls; print at 100% scale. Scanning a label opens it in this app.</>}
+        title={<>Labels <span className="ml-1 rounded-full bg-gold/15 px-2 py-0.5 align-middle font-sans text-xs font-medium text-gold-deep dark:text-gold">Experimental</span></>}
+        subtitle={<>{labels.nItems} item label{labels.nItems === 1 ? '' : 's'}{labels.nLocs ? `, ${labels.nLocs} location label${labels.nLocs === 1 ? '' : 's'}` : ''}. Sized for 62×29 mm label rolls; print at 100% scale. Scanning a label opens it in this app. This page is still being tried out: check a test print before printing a whole roll.</>}
         actions={
           <>
             <Input className="w-64 bg-card" value={footer} placeholder="Bottom line, e.g. Property of …"

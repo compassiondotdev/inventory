@@ -3,6 +3,7 @@
 //
 //	inventory dev [-port 8080]            run API + frontend locally on files in ./.dev (no AWS needed)
 //	inventory migrate DUMP.json PHOTODIR  load the first app's data and photos (into AWS, or ./.dev with -dev)
+//	inventory seed [-actor NAME]          copy ./.dev (records and photos) into an empty AWS table and bucket
 //	inventory backup                      write a backup now
 //	inventory restore FILE.xlsx           load edits made in an exported workbook
 //
@@ -84,13 +85,14 @@ func main() {
 		return
 	}
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: inventory dev | migrate DUMP.json PHOTODIR | backup | restore FILE.xlsx  (add -dev to use ./.dev)")
+		fmt.Fprintln(os.Stderr, "usage: inventory dev | migrate DUMP.json PHOTODIR | seed [-actor NAME] | backup | restore FILE.xlsx  (add -dev to use ./.dev)")
 		os.Exit(2)
 	}
 	cmd := os.Args[1]
 	fs := flag.NewFlagSet(cmd, flag.ExitOnError)
 	dev := fs.Bool("dev", cmd == "dev", "use the local ./.dev store instead of AWS")
 	port := fs.Int("port", 8080, "port for `dev`")
+	as := fs.String("actor", "", "seed: record every change as made by this person")
 	_ = fs.Parse(os.Args[2:])
 	ctx := context.Background()
 	var svc *inv.Service
@@ -138,6 +140,13 @@ func main() {
 		fmt.Printf("Loaded from Excel: %d new, %d updated, new locations %v\n", res.Created, res.Updated, res.NewLocations)
 		for _, p := range res.Problems {
 			fmt.Println("  skipped", p)
+		}
+	case "seed":
+		if *dev {
+			log.Fatal("seed copies ./.dev into AWS; run it without -dev")
+		}
+		if err := seed(ctx, svc, ".dev", strings.TrimSpace(*as)); err != nil {
+			log.Fatal(err)
 		}
 	default:
 		log.Fatalf("unknown command %q", cmd)
