@@ -6,6 +6,10 @@ import type { Construct } from 'constructs'
 export interface GitHubStackProps extends StackProps {
   org: string
   repo: string
+  /** GitHub's numeric ids. The repo uses immutable OIDC subjects ("repo:org@id/repo@id:..."), so a deleted and
+   *  re-created repo or org with the same name cannot take the role. */
+  orgId: number
+  repoId: number
   /** GitHub environments of the repo that may deploy. */
   environments: string[]
 }
@@ -41,7 +45,7 @@ export class GitHubStack extends Stack {
       assumedBy: new iam.WebIdentityPrincipal(github.oidcProviderArn, {
         StringEquals: {
           'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com',
-          'token.actions.githubusercontent.com:sub': props.environments.map((e) => `repo:${props.org}/${props.repo}:environment:${e}`),
+          'token.actions.githubusercontent.com:sub': props.environments.map((e) => `repo:${props.org}@${props.orgId}/${props.repo}@${props.repoId}:environment:${e}`),
         },
       }),
     })

@@ -11,7 +11,7 @@ const ctx = (k: string) => app.node.tryGetContext(k) as string | undefined
 Tags.of(app).add('org', 'compassiondotdev') // groups everything in the "compassiondotdev" resource group
 
 new GitHubStack(app, 'compassiondotdev-github', {
-  env, org: 'compassiondotdev', repo: 'inventory', environments: ['staging', 'production'],
+  env, org: 'compassiondotdev', orgId: 365887235, repo: 'inventory', repoId: 1486800952, environments: ['staging', 'production'],
   description: 'GitHub Actions access and the compassiondotdev resource group',
 })
 
